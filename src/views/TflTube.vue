@@ -269,6 +269,7 @@
 
 
 <script>
+import axios from 'axios'
 import { debounce } from 'lodash';
 
 export default {
@@ -323,7 +324,7 @@ export default {
 
   mounted() {
     // get lines
-    this.axios
+    axios
       .get('/tfl-tube/lines')
       .then(response => {
         this.lines = response.data;
@@ -380,7 +381,7 @@ this.directionsShow = false;
       this.stationsListLoading = true;
 
       // perform search
-      this.axios
+      axios
         .get('/tfl-tube/stations/' + this.stationNameQuery)
         .then(response => {
           this.stations = response.data
@@ -428,7 +429,7 @@ this.directionsShow = false;
       this.lineStationsListShow = false;
       this.lineStationsListLoading = true;
 
-      this.axios
+      axios
         .get('/tfl-tube/stations-line/' + lineId)
         .then(response => {
           this.lineStations = response.data;
@@ -447,7 +448,7 @@ this.directionsShow = false;
 
       this.directionsListShow = false
       this.directionsListLoading = true;
-      this.axios
+      axios
         .get('/tfl-tube/directions/' + lineId)
         .then(response => {
           this.directions = response.data;
@@ -490,7 +491,7 @@ this.directionsShow = false;
       }
 
       // start board client
-      this.axios
+      axios
         .post(
           '/tfl-tube/start-client',
           {

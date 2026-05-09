@@ -2,28 +2,28 @@
   <div id="admin">
     <h1 class="d-lg-none">Administration</h1>
     <div class="row mt-lg-3">
-      <div class="col-lg-6">
+      <div class="col-lg-6 d-grid gap-2">
         <button
           type="button"
-          class="btn btn-danger btn-block"
-          data-toggle="modal"
-          data-target="#confirmBoardServerShutdown"
+          class="btn btn-danger"
+          data-bs-toggle="modal"
+          data-bs-target="#confirmBoardServerShutdown"
           :disabled="boardServerShutdownButtonDisabled"
         >
           ⚡ Shutdown board server host
         </button>
         <button
           type="button"
-          class="btn btn-danger btn-block"
-          data-toggle="modal"
-          data-target="#confirmWebServerShutdown"
+          class="btn btn-danger"
+          data-bs-toggle="modal"
+          data-bs-target="#confirmWebServerShutdown"
           :disabled="webServerShutdownButtonDisabled"
         >
           ⚡ Shutdown web server host
         </button>
         <button
           type="button"
-          class="btn btn-secondary btn-block"
+          class="btn btn-secondary"
           @click="refreshServerStatus"
         >
           <svg width="1.2em" height="1.2em" viewBox="0 0 16 16" class="bi bi-arrow-clockwise" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -33,7 +33,7 @@
           Refresh server status
           <div
             v-if="refreshing"
-            class="spinner-border spinner-border-sm ml-auto"
+            class="spinner-border spinner-border-sm ms-auto"
             role="status"
             aria-hidden="true">
           </div>
@@ -47,19 +47,17 @@
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title" id="confirmBoardServerShutdownLabel">Shutdown board server host</h5>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-              <span aria-hidden="true">&times;</span>
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             Do you really want to shut down the board server host?
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
             <button
               type="button"
               class="btn btn-danger"
-              data-dismiss="modal"
+              data-bs-dismiss="modal"
               @click="shutdownBoardServerHost"
             >
               Shut down
@@ -75,19 +73,17 @@
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title" id="confirmWebServerShutdownLabel">Shutdown web server host</h5>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-              <span aria-hidden="true">&times;</span>
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             Do you really want to shut down the web server host?
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
             <button
               type="button"
               class="btn btn-danger"
-              data-dismiss="modal"
+              data-bs-dismiss="modal"
               @click="shutdownWebServerHost"
             >
               Shut down
@@ -100,6 +96,8 @@
 </template>
 
 <script>
+import axios from 'axios'
+
 export default {
   name: 'Admin',
 
@@ -128,7 +126,7 @@ export default {
 
   methods: {
     shutdownBoardServerHost() {
-      this.axios
+      axios
         .post('/shutdown-board-server')
         .then((response) => {
           if (response.data.status == "OK") {
@@ -151,7 +149,7 @@ export default {
     },
 
     shutdownWebServerHost() {
-      this.axios
+      axios
         .post('/shutdown-web-server')
         .then((response) => {
           if (response.data.status == "OK") {
@@ -164,17 +162,17 @@ export default {
               "duration": 4000
             })
         );
-        this.webServerUp = false;  // mark web server down, refresh to reset
+        this.webServerUp = false;
     },
 
     refreshServerStatus() {
       this.refreshing = true;
       this.boardServerUp = false;
       this.webServerUp = false;
-      this.axios
+      axios
         .get('/board-server-status')
         .then((response) => {
-          this.webServerUp = true;  // reset
+          this.webServerUp = true;
           if (response.data.status == "OK") {
             this.boardServerUp = response.data.server_up;
           }

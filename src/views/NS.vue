@@ -69,6 +69,7 @@
 </template>
 
 <script>
+import axios from 'axios'
 import { debounce } from 'lodash';
 
 export default {
@@ -102,7 +103,7 @@ export default {
       }
 
       // perform search
-      this.axios
+      axios
         .get('/ns/search/' + this.stationQuery)
         .then(response => (this.results = response.data));
       this.resultsShow = true;
@@ -129,7 +130,7 @@ export default {
       }
 
       // start board client
-      this.axios
+      axios
         .post(
           '/ns/start-client',
           { 'code': this.stationCode }

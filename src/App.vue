@@ -1,7 +1,7 @@
 <template>
   <div id="app" class="container-fluid">
     <div class="row">
-      <button id="nav-toggler" class="nav-toggler position-fixed d-lg-none" data-toggle="collapse" data-target="#sidebarMenu">
+      <button id="nav-toggler" class="nav-toggler position-fixed d-lg-none" data-bs-toggle="collapse" data-bs-target="#sidebarMenu">
         <svg width="1em" height="1em" viewBox="0 0 16 16" class="bi bi-list align-middle" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
           <path fill-rule="evenodd" d="M2.5 11.5A.5.5 0 0 1 3 11h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4A.5.5 0 0 1 3 7h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4A.5.5 0 0 1 3 3h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
         </svg>
@@ -53,7 +53,7 @@
         </ul>
 
       </nav>
-      <main role="main" class="col-lg-9 ml-lg-auto">
+      <main role="main" class="col-lg-9 ms-lg-auto">
         <router-view></router-view>
       </main>
     </div>
@@ -80,17 +80,13 @@ export default {
         'to': '/ns',
         'name': 'Nederlandse Spoorwegen 🇳🇱'
       },
-      'ratp': {
-        'to': '/ratp',
-        'name': 'RATP 🇫🇷'
+      'idfm': {
+        'to': '/idfm',
+        'name': 'Île-de-France Mobilités 🇫🇷'
       },
       'sncf': {
         'to': '/sncf',
         'name': 'SNCF 🇫🇷'
-      },
-      'transilien': {
-        'to': '/transilien',
-        'name': 'Transilien 🇫🇷'
       }
     };
   },
