@@ -1,7 +1,12 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm --version)"
+      "Bash(npm --version)",
+      "Read(//f/deepsigh/incoming/**)",
+      "Bash(unzip -l Departure.zip)",
+      "Bash(unzip -o Departure.zip -d Departure_extracted)",
+      "Bash(npm install *)",
+      "Bash(npm run *)"
     ]
   }
 }

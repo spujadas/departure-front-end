@@ -1,126 +1,136 @@
 <template>
-  <div id="idfm">
-    <h1 class="d-lg-none">IDFM</h1>
-    <div class="row mt-lg-3">
-      <!-- search panel -->
-      <div id="search" class="col-lg-6" style="padding-right:20px; border-right: 1px solid rgba(0, 0, 0, 0.1);">
-        <div class="form-group">
-          <label>Search for a stop</label>
-          <input
-            class="form-control"
-            v-model="stopQuery"
-            placeholder="Station or stop name"
-            @input="callDebounceSearch"
-          >
-        </div>
-
-        <!-- results -->
-        <div v-if="resultsShow" id="results">
-          <p><strong>Select a stop</strong></p>
-          <ul class="list-group list-group-flush">
-            <li
-              class="list-group-item"
-              v-for="result in results"
-              :key="result.monitoring_ref"
-              @click="setStop(result)"
-            >
-              {{ result.name }}
-              <span v-if="result.lines" class="text-muted"> — {{ result.lines }}</span>
-              <br>
-              <mark>{{ result.monitoring_ref }}</mark>
-            </li>
-          </ul>
-        </div>
-
-        <hr class="d-lg-none"/>
+  <!-- Search panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Find</span>
+        <h2>Île-de-France Mobilités</h2>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="searchbox">
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+        </span>
+        <input
+          v-model="stopQuery"
+          placeholder="Rechercher un arrêt…"
+          spellcheck="false"
+          autocomplete="off"
+          @input="callDebounceSearch"
+        >
+        <button v-if="stopQuery" class="clear" @click="stopQuery = ''; results = []" aria-label="Clear">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
       </div>
 
-      <!-- board client panel -->
-      <div id="departures" class="col-lg-6">
-        <div class="form-group">
-          <label>Stop ID (MonitoringRef)</label>
-          <input
-            class="form-control"
-            v-model="monitoringRef"
-            placeholder="e.g. STIF:StopPoint:Q:41003:"
-            @input="monitoringRefHasErrors = false"
-            @keyup.enter="startBoardClient"
-            :class="{ 'is-invalid': monitoringRefHasErrors }"
-          >
-          <div class="invalid-feedback">
-            {{ monitoringRefErrorMessage }}
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Lines <small class="text-muted">(optional — comma-separated codes, e.g. A, L, 304)</small></label>
-          <input
-            class="form-control"
-            v-model="lines"
-            placeholder="A, L, 304"
-            @keyup.enter="startBoardClient"
-          >
-        </div>
-
-        <div class="form-group">
-          <label>Modes <small class="text-muted">(optional)</small></label>
-          <div class="d-flex flex-wrap gap-2 mt-1">
-            <div v-for="mode in availableModes" :key="mode" class="form-check form-check-inline">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                :id="'mode-' + mode"
-                :value="mode"
-                v-model="selectedModes"
-              >
-              <label class="form-check-label" :for="'mode-' + mode">{{ mode }}</label>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Direction <small class="text-muted">(optional — substring of destination, e.g. boissy, lazare)</small></label>
-          <input
-            class="form-control"
-            v-model="direction"
-            placeholder="e.g. saint-germain"
-            @keyup.enter="startBoardClient"
-          >
-        </div>
-
-        <div class="form-group mt-3">
-          <button
-            @click="startBoardClient"
-            type="button"
-            class="btn btn-primary form-control"
-            ref="start"
-            :disabled="!monitoringRef"
-          >
-            ▶ Start board client
-          </button>
-        </div>
+      <div style="margin-top: 14px">
+        <ul v-if="results.length" class="result-list">
+          <li v-for="result in results" :key="result.monitoring_ref">
+            <button class="result" :aria-current="monitoringRef === result.monitoring_ref || undefined" @click="setStop(result)">
+              <span class="leader" style="background: #5A6FB1">{{ (result.name || '?').slice(0, 2).toUpperCase() }}</span>
+              <span class="pri">
+                <span class="name">{{ result.name }}</span>
+                <span v-if="result.lines" class="meta">{{ result.lines }}</span>
+              </span>
+              <span class="id">{{ result.monitoring_ref }}</span>
+              <span class="arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <div v-else-if="stopQuery.length >= 3" class="empty">Aucun résultat. Essayez un autre nom d'arrêt.</div>
+        <div v-else class="empty">Tapez pour rechercher un arrêt.</div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- Configure panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Configure</span>
+        <h2>Board client</h2>
+      </div>
+      <div class="right">
+        <span class="kbd-hint"><kbd>⏎</kbd> to start</span>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="field">
+        <label>Stop</label>
+        <div v-if="monitoringRef" class="value">
+          {{ stopName }}
+          <span class="id">{{ monitoringRef }}</span>
+        </div>
+        <div v-else class="value placeholder">Choose a stop on the left</div>
+      </div>
+
+      <div class="field">
+        <label>Lines <span class="muted" style="font-size: 11px; font-weight: 400">(optional)</span></label>
+        <input
+          class="inline-input"
+          v-model="lines"
+          placeholder="A, L, 304"
+          spellcheck="false"
+        >
+      </div>
+
+      <div class="field">
+        <label>Modes <span class="muted" style="font-size: 11px; font-weight: 400">(optional)</span></label>
+        <div class="flex" style="flex-wrap: wrap; gap: 6px">
+          <button
+            v-for="mode in availableModes"
+            :key="mode"
+            class="chip"
+            :aria-pressed="selectedModes.includes(mode)"
+            @click="toggleMode(mode)"
+          >{{ mode }}</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Direction <span class="muted" style="font-size: 11px; font-weight: 400">(optional)</span></label>
+        <input
+          class="inline-input"
+          v-model="direction"
+          placeholder="e.g. saint-germain"
+          spellcheck="false"
+        >
+      </div>
+    </div>
+    <div class="actions">
+      <span class="kbd-hint"><kbd>⏎</kbd> to start · <kbd>⌘K</kbd> switch operator</span>
+      <span class="spacer"/>
+      <button class="btn btn-primary" :disabled="!monitoringRef" @click="startBoardClient">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
+        Start board client
+      </button>
+    </div>
+  </section>
 </template>
 
 <script>
 import axios from 'axios'
-import { debounce } from 'lodash';
+import { debounce } from 'lodash'
 
 export default {
   name: 'Idfm',
-
-  inject: ['notyf'],
+  inject: ['pushToast', 'setRunning'],
 
   data() {
     return {
       stopQuery: '',
       results: [],
-      resultsShow: false,
       monitoringRef: '',
-      monitoringRefHasErrors: false,
-      monitoringRefErrorMessage: '',
+      stopName: '',
       lines: '',
       availableModes: ['bus', 'metro', 'tram', 'rer', 'rail'],
       selectedModes: [],
@@ -128,69 +138,84 @@ export default {
     }
   },
 
+  mounted() {
+    window.addEventListener('keydown', this.onEnter)
+  },
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.onEnter)
+  },
+
   methods: {
-    callDebounceSearch: debounce(function(){
-      this.search();
-    }, 500),
+    callDebounceSearch: debounce(function () { this.search() }, 500),
 
     search() {
-      this.resultsShow = false;
-
-      if (this.stopQuery.length < 3) {
-        return;
-      }
-
-      axios
-        .get('/idfm/stops/' + this.stopQuery)
-        .then(response => {
-          this.results = response.data;
-          this.resultsShow = true;
-        });
+      if (this.stopQuery.length < 3) { this.results = []; return }
+      axios.get('/idfm/stops/' + this.stopQuery).then(r => { this.results = r.data })
     },
 
     setStop(result) {
-      this.monitoringRef = result.monitoring_ref;
-      this.monitoringRefHasErrors = false;
-      this.startBoardClient();
+      this.monitoringRef = result.monitoring_ref
+      this.stopName = result.name
+      this.startBoardClient()
+    },
+
+    toggleMode(mode) {
+      const idx = this.selectedModes.indexOf(mode)
+      if (idx === -1) this.selectedModes.push(mode)
+      else this.selectedModes.splice(idx, 1)
     },
 
     parsedLines() {
-      return this.lines
-        .split(',')
-        .map(s => s.trim())
-        .filter(s => s.length > 0);
+      return this.lines.split(',').map(s => s.trim()).filter(s => s.length > 0)
     },
 
     startBoardClient() {
-      this.monitoringRefHasErrors = false;
-
       if (!this.monitoringRef) {
-        this.monitoringRefErrorMessage = "Please enter a stop ID";
-        this.monitoringRefHasErrors = true;
-        this.notyf.error("Please correct errors");
-        return;
+        this.pushToast('Please select a stop', 'bad')
+        return
       }
+      const lineRefs = this.parsedLines()
+      axios.post('/idfm/start-client', {
+        monitoring_ref: this.monitoringRef,
+        line_refs: lineRefs.length ? lineRefs : null,
+        modes: this.selectedModes.length ? this.selectedModes : null,
+        direction: this.direction.trim() || null,
+      }).then(r => {
+        if (r.data.status === 'OK') {
+          this.setRunning({ label: 'IDFM · ' + this.stopName, opId: 'idfm' })
+          this.pushToast('Started · IDFM · ' + this.stopName, 'good')
+        } else if (r.data.status === 'error') {
+          this.pushToast(this.monitoringRef + ': ' + r.data.message, 'bad')
+        }
+      })
+    },
 
-      const lineRefs = this.parsedLines();
-
-      axios
-        .post(
-          '/idfm/start-client',
-          {
-            'monitoring_ref': this.monitoringRef,
-            'line_refs': lineRefs.length > 0 ? lineRefs : null,
-            'modes': this.selectedModes.length > 0 ? this.selectedModes : null,
-            'direction': this.direction.trim() || null,
-          }
-        )
-        .then((response) => {
-          if (response.data.status == "OK") {
-            this.notyf.success("Showing departures for " + this.monitoringRef);
-          } else if (response.data.status == "error") {
-            this.notyf.error(this.monitoringRef + ": " + response.data.message);
-          }
-        });
+    onEnter(e) {
+      if (e.key === 'Enter' && this.monitoringRef && e.target?.tagName?.toLowerCase() !== 'input') {
+        this.startBoardClient()
+      }
     },
   },
 }
 </script>
+
+<style scoped>
+.inline-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.inline-input:focus {
+  border-color: oklch(from var(--accent) l c h / .55);
+  box-shadow: 0 0 0 3px oklch(from var(--accent) l c h / .12);
+  background: var(--surface);
+}
+.inline-input::placeholder { color: var(--ink-3); }
+</style>

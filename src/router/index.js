@@ -8,11 +8,12 @@ import Ns from '../views/NS.vue'
 import Admin from '../views/Admin.vue'
 
 const routes = [
+  { path: '/', redirect: '/tfl-tube' },
+  { path: '/tfl-tube', component: TflTube },
+  { path: '/national-rail', component: NationalRail },
+  { path: '/ns', component: Ns },
   { path: '/idfm', component: Idfm },
   { path: '/sncf', component: Sncf },
-  { path: '/national-rail', component: NationalRail },
-  { path: '/tfl-tube', component: TflTube },
-  { path: '/ns', component: Ns },
   { path: '/admin', component: Admin },
 ]
 

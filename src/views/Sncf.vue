@@ -1,157 +1,155 @@
 <template>
-  <div id="sncf">
-    <h1 class="d-lg-none">SNCF</h1>
-    <div class="row mt-lg-3">
-      <!-- search panel -->
-      <div id="search" class="col-lg-6" style="padding-right:20px; border-right: 1px solid rgba(0, 0, 0, 0.1);">
-        <!-- search form -->
-        <div class="form-group">
-          <label>Search for a station</label>
-          <input
-            class="form-control"
-            v-model="stationQuery"
-            placeholder="Search query"
-            @input="callDebounceSearch"
-          >
-        </div>
-
-        <!-- results -->
-        <div v-if="resultsShow" id="results">
-          <p><strong>Select a station</strong></p>
-          <ul class="list-group list-group-flush">
-            <li
-                class="list-group-item"
-                v-for="result in sortedResults"
-                :key="result[0]"
-                @click="setStation(result[0])"
-            >
-              {{ result[1].nom }}
-              <mark>{{ result[0] }}</mark>
-            </li>
-          </ul>
-        </div>
-
-        <hr class="d-lg-none"/>
-
+  <!-- Search panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Find</span>
+        <h2>SNCF</h2>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="searchbox">
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+        </span>
+        <input
+          v-model="stationQuery"
+          placeholder="Rechercher une gare…"
+          spellcheck="false"
+          autocomplete="off"
+          @input="callDebounceSearch"
+        >
+        <button v-if="stationQuery" class="clear" @click="stationQuery = ''; results = {}" aria-label="Clear">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
       </div>
 
-      <!-- departures panel -->
-      <div id="departures" class="col-lg-6">
-        <div class="form-group">
-          <label>Stop area id</label>
-          <input
-            class="form-control"
-            v-model="stopAreaId"
-            placeholder="e.g. 87393702"
-            @input="stopAreaIdHasErrors = false"
-            @keyup.enter="startBoardClient"
-            :class="{ 'is-invalid': stopAreaIdHasErrors }"
-          >
-          <div class="invalid-feedback">
-            {{ stopAreaIdErrorMessage }}
-          </div>
-        </div>
-
-        <div class="form-group">
-          <button
-            @click="startBoardClient"
-            type="button"
-            class="btn btn-primary form-control"
-            ref="start"
-            :disabled="!stopAreaId"
-          >
-            ▶ Start board client
-          </button>
-        </div>
+      <div style="margin-top: 14px">
+        <ul v-if="sortedResults.length" class="result-list">
+          <li v-for="[id, station] in sortedResults" :key="id">
+            <button class="result" :aria-current="stopAreaId === id || undefined" @click="setStation(id, station.nom)">
+              <span class="leader" style="background: #7A6E54">{{ (station.nom || '?').slice(0, 2).toUpperCase() }}</span>
+              <span class="pri">
+                <span class="name">{{ station.nom }}</span>
+              </span>
+              <span class="id">{{ id }}</span>
+              <span class="arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <div v-else-if="stationQuery.length >= 3" class="empty">Aucun résultat. Essayez un autre nom de gare.</div>
+        <div v-else class="empty">Tapez pour rechercher une gare.</div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- Configure panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Configure</span>
+        <h2>Board client</h2>
+      </div>
+      <div class="right">
+        <span class="kbd-hint"><kbd>⏎</kbd> to start</span>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="field">
+        <label>Stop area</label>
+        <div v-if="stopAreaId" class="value">
+          {{ stationName }}
+          <span class="id">{{ stopAreaId }}</span>
+        </div>
+        <div v-else class="value placeholder">Choose a station on the left</div>
+      </div>
+      <div class="field">
+        <label>Refresh</label>
+        <div class="value muted" style="font-weight: 400">Every 30 s · live feed</div>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="kbd-hint"><kbd>⏎</kbd> to start · <kbd>⌘K</kbd> switch operator</span>
+      <span class="spacer"/>
+      <button class="btn btn-primary" :disabled="!stopAreaId" @click="startBoardClient">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
+        Start board client
+      </button>
+    </div>
+  </section>
 </template>
 
 <script>
 import axios from 'axios'
-import { debounce } from 'lodash';
+import { debounce } from 'lodash'
 
 export default {
   name: 'Sncf',
-
-  inject: ['notyf'],
+  inject: ['pushToast', 'setRunning'],
 
   data() {
     return {
       stationQuery: '',
-      results: [],
-      resultsShow: false,
+      results: {},
       stopAreaId: '',
-      stopAreaIdHasErrors: false,
-      stopAreaIdErrorMessage: ''
+      stationName: '',
     }
   },
 
   computed: {
     sortedResults() {
-      // sort this.results, e.g.  { "87686006": { "nom": "Paris Gare de Lyon" }, ... },
-      // *.nom -- https://stackoverflow.com/a/37607084/2654646
-      return Object.entries(this.results).sort((a, b) => a[1].nom.localeCompare(b[1].nom));
-    }
+      return Object.entries(this.results).sort((a, b) => a[1].nom.localeCompare(b[1].nom))
+    },
+  },
+
+  mounted() {
+    window.addEventListener('keydown', this.onEnter)
+  },
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.onEnter)
   },
 
   methods: {
-    // from https://stopAreaIdpen.io/rabelais88/pen/yqQpMy
-    callDebounceSearch: debounce(function(){
-      this.search();
-    }, 500), // wait for Xms after user has finished typing before searching
+    callDebounceSearch: debounce(function () { this.search() }, 500),
 
     search() {
-      this.resultsShow = false;
-
-      // ignore and hide search results if fewer than 3 characters
-      if (this.stationQuery.length < 3) {
-        return;
-      }
-
-      // perform search
-      axios
-        .get('/sncf/search/' + this.stationQuery)
-        .then(response => (this.results = response.data));
-      this.resultsShow = true;
+      if (this.stationQuery.length < 3) { this.results = {}; return }
+      axios.get('/sncf/search/' + this.stationQuery).then(r => { this.results = r.data })
     },
 
-    setStation(stopAreaId) {
-      this.stopAreaId = stopAreaId;
-      this.startBoardClient();
+    setStation(id, nom) {
+      this.stopAreaId = id
+      this.stationName = nom || id
+      this.startBoardClient()
     },
 
     startBoardClient() {
-      var hasErrors = false;
-
-      // station stopAreaId must be exactly 8 characters long
-      if (this.stopAreaId.length != 8) {
-        this.stopAreaIdErrorMessage = "Please enter an 8-figure stop area id";
-        this.stopAreaIdHasErrors = true;
-        hasErrors = true;
+      if (this.stopAreaId.length !== 8) {
+        this.pushToast('Please enter an 8-figure stop area id', 'bad')
+        return
       }
+      axios.post('/sncf/start-client', { stop_area_id: this.stopAreaId }).then(r => {
+        if (r.data.status === 'OK') {
+          this.setRunning({ label: 'SNCF · ' + this.stationName, opId: 'sncf' })
+          this.pushToast('Started · SNCF · ' + this.stationName, 'good')
+        } else if (r.data.status === 'error') {
+          this.pushToast(this.stopAreaId + ': ' + r.data.message, 'bad')
+        }
+      })
+    },
 
-      if (hasErrors) {
-        this.notyf.error("Please correct errors");
-        return;
+    onEnter(e) {
+      if (e.key === 'Enter' && this.stopAreaId && e.target?.tagName?.toLowerCase() !== 'input') {
+        this.startBoardClient()
       }
-
-      // start board client
-      axios
-        .post(
-          '/sncf/start-client',
-          { 'stop_area_id': this.stopAreaId }
-        )
-        .then((response) => {
-            if (response.data.status == "OK") {
-              this.notyf.success("Showing departures for " + this.stopAreaId);
-            }
-            else if (response.data.status == "error") {
-              this.notyf.error(this.stopAreaId + ": " + response.data.message);
-            }
-          }
-        );
     },
   },
 }

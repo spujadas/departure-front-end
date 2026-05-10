@@ -1,573 +1,358 @@
 <template>
-  <div id="tfl-tube">
-    <h1 class="d-lg-none">London Underground</h1>
-    <div class="row mt-lg-3">
-      <!-- search panel -->
-      <div id="search" class="col-lg-6" style="padding-right:20px; border-right: 1px solid rgba(0, 0, 0, 0.1);">
-        <!-- options: search by line or by station -->
-        <ul class="nav nav-pills nav-fill">
-          <li class="nav-item">
-            <span
-              class="nav-link"
-              :class="{ active: searchByLineActive }"
-              @click="activateSearchByLine"
-            >
-              Search by line
-            </span>
-          </li>
-          <li class="nav-item">
-            <span
-              class="nav-link"
-              :class="{ active: searchByStationActive }"
-              @click="activateSearchByStation"
-            >
-              Search by station
-            </span>
-          </li>
-        </ul>
-
-        <hr/>
-
-        <!-- search by line -->
-        <div v-if="searchByLineActive" id="lines" class="mt-2">
-          <div class="row">
-
-            <!-- label -->
-            <div class="col-xl-6">
-              <p><strong>Select a line</strong></p>
-            </div>
-
-            <!-- show/hide results button -->
-            <div class="col-xl-6 mt-3 mt-xl-0">
-              <button
-                class="btn btn-secondary form-control"
-                @click="linesListShow = !linesListShow"
-              >
-                Show/hide lines
-              </button>
-            </div>
-          </div>
-
-          <!-- search by line results -->
-          <ul v-if="linesListShow" class="list-group list-group-flush">
-            <li
-              class="list-group-item"
-              v-for="(name, id) in lines"
-              :key="id"
-              @click="setLine(id)"
-            >
-              <strong class="px-2 py-1" :class="id">{{name}}</strong>
-              <mark>{{ id }}</mark>
-            </li>
-          </ul>
-        </div>
-
-        <!-- stations on line -->
-        <div id="line-stations">
-          <!-- stations on line form -->
-          <div class="form-group" v-if="lineStationsShow" id="line-stations-results">
-            <hr/>
-            <div class="row">
-
-              <!-- label -->
-              <div class="col-xl-6">
-                <p><strong>Select a station on {{ currentLineFriendlyName }} line</strong></p>
-              </div>
-
-              <!-- spinner and show/hide results button -->
-              <div class="col-xl-6 mt-3 mt-xl-0">
-                <div
-                  v-if="lineStationsListLoading"
-                  class="d-flex align-items-center"
-                >
-                  <strong>Loading...</strong>
-                  <div class="spinner-border ml-auto" role="status" aria-hidden="true"></div>
-                </div>
-
-                <button
-                  v-if="!lineStationsListLoading"
-                  class="btn btn-secondary form-control"
-                  @click="lineStationsListShow = !lineStationsListShow"
-                >
-                  Show/hide stations
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- stations on line list -->
-          <ul class="list-group list-group-flush" v-if="lineStationsListShow">
-            <li
-              class="list-group-item"
-              v-for="(stationData, stationId) in lineStations"
-              :key="stationId"
-              @click="setStation(stationId)"
-            >
-                {{stationData.name}} <mark>{{ stationId }}</mark>
-            </li>
-          </ul>
-        </div>
-
-        <!-- search by station -->
-        <div v-if="searchByStationActive" id="station-search" class="mt-2">
-          <!-- search by station form -->
-          <div class="form-group">
-            <div class="row">
-              <div class="col-xl-6">
-                <input
-                  class="form-control"
-                  v-model="stationNameQuery"
-                  placeholder="station name"
-                  @input="callDebounceStationSearch"
-                >
-              </div>
-
-              <!-- spinner and show/hide results button -->
-              <div class="col-xl-6 mt-3 mt-xl-0">
-                <div
-                  v-if="stationsListLoading && !stationsShow"
-                  class="d-flex align-items-center"
-                >
-                  <strong>Loading...</strong>
-                  <div class="spinner-border ml-auto" role="status" aria-hidden="true"></div>
-                </div>
-                <button
-                  v-if="stationsShow"
-                  type="button" class="form-control btn btn-secondary mt-3 mt-xl-0"
-                  @click="stationsListShow = !stationsListShow"
-                >
-                  Show/hide results
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- search by station results -->
-          <div v-if="stationsListShow" id="stations-list">
-            <p><strong>Select a station</strong></p>
-            <ul class="list-group list-group-flush">
-              <template v-for="(stationData, stationId) in stations">
-                <li
-                  v-for="lineId in stationData.lines"
-                  class="list-group-item"
-                  :key="lineId + ' ' + stationId"
-                  @click="setLineAndStation(lineId, stationId)"
-                >
-                  <span class="px-2 py-1" :class="lineId">{{ stationData.name }}</span>
-                  <mark>{{ lineId }} / {{ stationId }}</mark>
-                </li>
-              </template>
-            </ul>
-          </div>
-        </div>  <!-- end search panel -->
-
-        <!-- directions -->
-        <div v-if="directionsShow" id="directions">
-          <hr/>
-
-          <div class="row">
-            <!-- label -->
-            <div class="col-xl-6">
-              <p><strong>Select a direction for {{ currentLineDirectionsFriendlyName }} line</strong></p>
-            </div>
-
-            <!-- spinner -->
-            <div class="col-xl-6 mt-3 mt-xl-0">
-              <div
-                v-if="directionsListLoading"
-                class="d-flex align-items-center"
-              >
-                <strong>Loading...</strong>
-                <div class="spinner-border ml-auto" role="status" aria-hidden="true"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- directions list -->
-          <ul v-if="directionsListShow" class="list-group list-group-flush">
-            <li
-              v-for="d in directions"
-              class="list-group-item"
-              :key="d"
-              @click="
-                direction = d;
-                directionHasErrors = false;
-                scrollToStart();
-            ">
-              {{ d }}
-            </li>
-          </ul>
-        </div>
-
-        <hr class="d-lg-none"/>
-
+  <!-- Search panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Find</span>
+        <h2>TfL Tube</h2>
+      </div>
+      <div class="right flex" style="gap: 6px">
+        <button class="chip" :aria-pressed="mode === 'line'" @click="setMode('line')">Browse by line</button>
+        <button class="chip" :aria-pressed="mode === 'search'" @click="setMode('search')">Search station</button>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="searchbox">
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+        </span>
+        <input
+          v-model="query"
+          :placeholder="mode === 'line' ? 'Filter lines…' : 'Search a Tube station…'"
+          spellcheck="false"
+          autocomplete="off"
+          @input="mode === 'search' && callDebounceStationSearch()"
+        >
+        <button v-if="query" class="clear" @click="query = ''" aria-label="Clear">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
       </div>
 
-
-      <!-- departures panel -->
-      <div id="departures" class="col-lg-6">
-        <div class="form-group">
-          <label>Line ID</label>
-          <input
-            class="form-control"
-            v-model="lineId"
-            placeholder="e.g. district"
-            @input="lineIdHasErrors = false;"
-            @keyup.enter="startBoardClient"
-            :class="{ 'is-invalid': lineIdHasErrors }"
-          >
-          <div class="invalid-feedback">
-            {{ lineIdErrorMessage }}
-          </div>
+      <!-- Line-browse mode -->
+      <template v-if="mode === 'line'">
+        <div style="margin-top: 14px">
+          <ul class="result-list">
+            <li v-for="(name, id) in filteredLines" :key="id">
+              <button class="result" :aria-current="lineId === id || undefined" @click="selectLine(id, name)">
+                <span class="leader" :class="id" :style="lineSwatches[id] ? { background: lineSwatches[id] } : {}">{{ name[0] }}</span>
+                <span class="pri">
+                  <span class="name">{{ name }} line</span>
+                </span>
+                <span class="id">{{ id }}</span>
+                <span class="arrow">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                  </svg>
+                </span>
+              </button>
+            </li>
+          </ul>
         </div>
 
-        <div class="form-group">
-          <label>Station ID on line</label>
-          <input
-            class="form-control"
-            v-model="stationId"
-            placeholder="e.g. 940GZZLUVIC"
-            @input="stationIdHasErrors = false;"
-            @keyup.enter="startBoardClient"
-            :class="{ 'is-invalid': stationIdHasErrors }"
-          >
-          <div class="invalid-feedback">
-            {{ stationIdErrorMessage }}
+        <!-- Stations on selected line -->
+        <template v-if="lineId">
+          <div style="display: flex; align-items: center; gap: 10px; margin: 16px 4px 8px">
+            <span class="muted" style="font-size: 12px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap">
+              Stations on {{ lines[lineId] }}
+            </span>
+            <span style="height: 1px; background: var(--line); flex: 1"/>
           </div>
-        </div>
 
-        <div class="form-group">
-          <label>Direction</label>
-          <input
-            class="form-control"
-            v-model="direction"
-            placeholder="e.g. Westbound, Inner Rail"
-            @input="directionHasErrors = false;"
-            @keyup.enter="startBoardClient"
-            :class="{ 'is-invalid': directionHasErrors }"
-          >
-          <div class="invalid-feedback">
-            {{ directionErrorMessage }}
+          <div v-if="lineStationsLoading" class="flex" style="gap: 8px; padding: 12px 4px; color: var(--ink-3)">
+            <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+            Loading stations…
           </div>
-        </div>
 
-        <div class="form-group">
+          <ul v-else class="result-list" style="margin-top: 0">
+            <li v-for="(stationData, stationId) in lineStations" :key="stationId">
+              <button class="result" :aria-current="selectedStationId === stationId || undefined" @click="selectStation(stationId, stationData.name)">
+                <span class="leader" :style="lineSwatches[lineId] ? { background: lineSwatches[lineId] } : {}">·</span>
+                <span class="pri">
+                  <span class="name">{{ stationData.name }}</span>
+                </span>
+                <span class="id">{{ stationId }}</span>
+                <span class="arrow">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                  </svg>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </template>
+      </template>
+
+      <!-- Station-search mode -->
+      <template v-else>
+        <div style="margin-top: 14px">
+          <div v-if="stationsLoading" class="flex" style="gap: 8px; padding: 12px 4px; color: var(--ink-3)">
+            <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+            Searching…
+          </div>
+          <ul v-else-if="searchStations && Object.keys(searchStations).length" class="result-list">
+            <template v-for="(stationData, stationId) in searchStations" :key="stationId">
+              <li v-for="lid in stationData.lines" :key="lid + '/' + stationId">
+                <button class="result" :aria-current="(selectedStationId === stationId && lineId === lid) || undefined" @click="selectLineAndStation(lid, stationId, stationData.name)">
+                  <span class="leader" :style="lineSwatches[lid] ? { background: lineSwatches[lid] } : {}">{{ lid[0].toUpperCase() }}</span>
+                  <span class="pri">
+                    <span class="name">{{ stationData.name }}</span>
+                    <span class="meta">{{ lines[lid] || lid }}</span>
+                  </span>
+                  <span class="id">{{ stationId }}</span>
+                  <span class="arrow">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M5 12h14M13 6l6 6-6 6"/>
+                    </svg>
+                  </span>
+                </button>
+              </li>
+            </template>
+          </ul>
+          <div v-else-if="query.length >= 2" class="empty">No matches. Try a different station name.</div>
+          <div v-else class="empty">Type to search any Tube station.</div>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <!-- Configure panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Configure</span>
+        <h2>Board client</h2>
+      </div>
+      <div class="right">
+        <span class="kbd-hint"><kbd>⏎</kbd> to start</span>
+      </div>
+    </header>
+    <div class="panel-body">
+      <!-- Steps -->
+      <div class="steps">
+        <div :class="['step', { done: !!lineId, active: !lineId }]">
+          <span class="num">
+            <svg v-if="lineId" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+            <template v-else>1</template>
+          </span>
+          <span class="label">Pick line</span>
+        </div>
+        <span class="step sep">›</span>
+        <div :class="['step', { done: !!selectedStationId, active: lineId && !selectedStationId }]">
+          <span class="num">
+            <svg v-if="selectedStationId" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+            <template v-else>2</template>
+          </span>
+          <span class="label">Pick station</span>
+        </div>
+        <span class="step sep">›</span>
+        <div :class="['step', { done: !!direction, active: selectedStationId && !direction }]">
+          <span class="num">
+            <svg v-if="direction" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+            <template v-else>3</template>
+          </span>
+          <span class="label">Direction</span>
+        </div>
+      </div>
+
+      <!-- Fields -->
+      <div class="field">
+        <label>Line</label>
+        <div v-if="lineId" class="value">
+          <span class="leader" :style="{ background: lineSwatches[lineId] || '#888', width: '18px', height: '18px', borderRadius: '6px', fontSize: '10px' }">·</span>
+          {{ lines[lineId] }}
+          <span class="id">{{ lineId }}</span>
+        </div>
+        <div v-else class="value placeholder">Choose a line on the left</div>
+      </div>
+
+      <div class="field">
+        <label>Station</label>
+        <div v-if="selectedStationId" class="value">
+          {{ selectedStationName }}
+          <span class="id">{{ selectedStationId }}</span>
+        </div>
+        <div v-else class="value placeholder">{{ lineId ? 'Pick a station from the list' : 'Pick a line first' }}</div>
+      </div>
+
+      <div class="field">
+        <label>Direction</label>
+        <div v-if="selectedStationId && directions.length" class="direction-row" style="grid-column: 2">
           <button
-            @click="startBoardClient"
-            type="button"
-            class="btn btn-primary form-control"
-            ref="start"
-            :disabled="!lineId || !stationId || !direction"
+            v-for="d in directions"
+            :key="d"
+            class="dir-btn"
+            :aria-pressed="direction === d || undefined"
+            @click="direction = d"
           >
-            ▶ Start board client
+            <span class="dir-name">{{ d }}</span>
           </button>
         </div>
+        <div v-else class="value placeholder">{{ selectedStationId ? 'Loading…' : 'Pick a station to choose direction' }}</div>
       </div>
     </div>
-  </div>
-</template>
 
+    <div class="actions">
+      <span class="kbd-hint"><kbd>⏎</kbd> to start · <kbd>⌘K</kbd> switch operator</span>
+      <span class="spacer"/>
+      <button class="btn btn-primary" :disabled="!canStart" @click="startBoardClient">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
+        Start board client
+      </button>
+    </div>
+  </section>
+</template>
 
 <script>
 import axios from 'axios'
-import { debounce } from 'lodash';
+import { debounce } from 'lodash'
+
+const LINE_SWATCHES = {
+  bakerloo: '#9E5B30', central: '#D7423B', circle: '#D9A33A',
+  district: '#3F8B47', 'hammersmith-city': '#D08AA1', jubilee: '#7B8084',
+  metropolitan: '#7A2849', northern: '#1A1A1A', piccadilly: '#1F3F8C',
+  victoria: '#1F8FB5', 'waterloo-city': '#7DBFB3', elizabeth: '#7156A5',
+}
 
 export default {
   name: 'TflTube',
-
-  inject: ['notyf'],
+  inject: ['pushToast', 'setRunning'],
 
   data() {
     return {
-      // navigation
-      searchByLineActive: true,
-      searchByStationActive: false,
-
-      // search forms
+      mode: 'line',
+      query: '',
       lines: [],
-      linesListShow: false,
-
-      lineStations: [],
-      lineStationsShow: false,
-      lineStationsListLoading: false,
-      lineStationsListShow: false,
-
-      stationNameQuery: '',
-      stations: [],
-      stationsShow: false,
-      stationsListShow: false,
-      stationsListLoading: false,
-
-      directions: [],
-      directionsShow: false,
-      directionsListLoading: false,
-      directionsListShow: false,
-      directionsLineId: '',
-
-      currentLineFriendlyName: '',
-      currentLineDirectionsFriendlyName: '',
-
-      // board client parameters
+      lineSwatches: LINE_SWATCHES,
       lineId: '',
-      lineIdHasErrors: false,
-      lineIdErrorMessage: '',
-
-      stationId: '',
-      stationIdHasErrors: false,
-      stationIdErrorMessage: '',
-
+      lineStations: [],
+      lineStationsLoading: false,
+      searchStations: [],
+      stationsLoading: false,
+      selectedStationId: '',
+      selectedStationName: '',
+      directions: [],
+      directionsLineId: '',
       direction: '',
-      directionHasErrors: false,
-      directionErrorMessage: '',
     }
   },
 
+  computed: {
+    filteredLines() {
+      if (!this.query) return this.lines
+      const q = this.query.toLowerCase()
+      return Object.fromEntries(
+        Object.entries(this.lines).filter(([id, name]) =>
+          name.toLowerCase().includes(q) || id.includes(q)
+        )
+      )
+    },
+    canStart() {
+      return !!(this.lineId && this.selectedStationId && this.direction)
+    },
+  },
+
   mounted() {
-    // get lines
-    axios
-      .get('/tfl-tube/lines')
-      .then(response => {
-        this.lines = response.data;
-        this.linesListShow = true;
-      });
+    axios.get('/tfl-tube/lines').then(r => { this.lines = r.data })
+    window.addEventListener('keydown', this.onEnter)
+  },
+
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.onEnter)
   },
 
   methods: {
-    activateSearchByLine() {
-      // ignore if already searching by line
-      if (this.searchByLineActive) {
-        return;
-      }
-
-      this.searchByLineActive = true;
-      this.searchByStationActive = false;
-
-      this.linesListShow = true;
-
-      this.stationsShow = false;
-      this.stationsListShow = false;
-
-this.directionsShow = false;
+    setMode(m) {
+      this.mode = m
+      this.query = ''
+      this.searchStations = []
     },
 
-    activateSearchByStation() {
-      if (this.searchByStationActive) {
-        return;
+    selectLine(id, name) {
+      this.lineId = id
+      this.selectedStationId = ''
+      this.selectedStationName = ''
+      this.direction = ''
+      this.lineStationsLoading = true
+      this.lineStations = []
+      axios.get('/tfl-tube/stations-line/' + id).then(r => {
+        this.lineStations = r.data
+        this.lineStationsLoading = false
+      })
+      if (this.directionsLineId !== id) {
+        this.directions = []
+        axios.get('/tfl-tube/directions/' + id).then(r => {
+          this.directions = r.data
+          this.directionsLineId = id
+        })
       }
-
-      this.searchByLineActive = false;
-      this.searchByStationActive = true;
-
-      this.stationNameQuery = '';
-
-      this.linesListShow = false;
-      this.lineStationsShow = false;
-      this.lineStationsListShow = false;
-
-      this.directionsShow = false;
     },
 
-    callDebounceStationSearch: debounce(function(){
-      this.stationSearch();
-    }, 200), // wait for Xms after user has finished typing before searching
+    selectStation(stationId, stationName) {
+      this.selectedStationId = stationId
+      this.selectedStationName = stationName
+      this.direction = ''
+    },
+
+    selectLineAndStation(lineId, stationId, stationName) {
+      if (this.lineId !== lineId) {
+        this.lineId = lineId
+        this.directions = []
+        axios.get('/tfl-tube/directions/' + lineId).then(r => {
+          this.directions = r.data
+          this.directionsLineId = lineId
+        })
+      }
+      this.selectedStationId = stationId
+      this.selectedStationName = stationName
+      this.direction = ''
+    },
+
+    callDebounceStationSearch: debounce(function () { this.stationSearch() }, 200),
 
     stationSearch() {
-      // ignore and hide search results if fewer than 2 characters
-      if (this.stationNameQuery.length < 2) {
-        return;
-      }
-
-      this.stationsListShow = false;
-      this.stationsListLoading = true;
-
-      // perform search
-      axios
-        .get('/tfl-tube/stations/' + this.stationNameQuery)
-        .then(response => {
-          this.stations = response.data
-          this.stationsShow = true;
-          this.stationsListLoading = false;
-          this.stationsListShow = true;
-        });
-    },
-
-    setLine(lineId) {
-      this.lineId = lineId;
-      this.lineIdHasErrors = false;
-      this.stationId = '';
-      this.stationIdHasErrors = false;
-      this.direction = '';
-      this.directionHasErrors = false;
-
-      this.currentLineFriendlyName = this.lines[lineId];
-      this.currentLineDirectionsFriendlyName = this.currentLineFriendlyName
-      this.linesListShow = false;
-
-      this.listLineStations(lineId);
-      this.listLineDirections(lineId);
-    },
-
-    setStation(stationId) {
-      this.stationId = stationId;
-      this.stationIdHasErrors = false;
-
-      this.linesListShow = false;
-      this.lineStationsListShow = false;
-    },
-
-    setLineAndStation(lineId, stationId) {
-      this.lineId = lineId;
-      this.stationId = stationId;
-      this.stationIdHasErrors = false;
-
-      this.stationsListShow = false;
-      this.listLineDirections(lineId);
-    },
-
-    listLineStations(lineId) {
-      this.lineStationsShow = true;
-      this.lineStationsListShow = false;
-      this.lineStationsListLoading = true;
-
-      axios
-        .get('/tfl-tube/stations-line/' + lineId)
-        .then(response => {
-          this.lineStations = response.data;
-          this.lineStationsListLoading = false;
-          this.lineStationsListShow = true;
-        });
-    },
-
-    listLineDirections(lineId) {
-      this.directionsShow = true;
-
-      // don't fetch if already displaying directions for requested line
-      if (lineId == this.directionsLineId) {
-        return;
-      }
-
-      this.directionsListShow = false
-      this.directionsListLoading = true;
-      axios
-        .get('/tfl-tube/directions/' + lineId)
-        .then(response => {
-          this.directions = response.data;
-          this.directionsLineId = lineId;
-          this.directionsListLoading = false;
-          this.directionsListShow = true;
-        });
-    },
-
-    scrollToStart() {
-      this.$refs.start.scrollIntoView();
+      if (this.query.length < 2) { this.searchStations = []; return }
+      this.stationsLoading = true
+      axios.get('/tfl-tube/stations/' + this.query).then(r => {
+        this.searchStations = r.data
+        this.stationsLoading = false
+      })
     },
 
     startBoardClient() {
-      // validate parameters
-      var hasErrors = false
-      this.lineIdHasErrors = false;
-      this.stationIdHasErrors = false;
-      this.directionHasErrors = false;
+      if (!this.canStart) return
+      axios.post('/tfl-tube/start-client', {
+        line_id: this.lineId,
+        station_id: this.selectedStationId,
+        direction: this.direction,
+      }).then(r => {
+        if (r.data.status === 'OK') {
+          const label = `${this.lines[this.lineId]} · ${this.selectedStationName} · ${this.direction}`
+          this.setRunning({ label, opId: 'tfl' })
+          this.pushToast('Started · ' + label, 'good')
+        } else if (r.data.status === 'error') {
+          this.pushToast(this.selectedStationId + ': ' + r.data.message, 'bad')
+        }
+      })
+    },
 
-      if (this.lineId.length == 0) {
-        this.lineIdErrorMessage = "Please enter a line ID";
-        this.lineIdHasErrors = true;
-        hasErrors = true;
+    onEnter(e) {
+      if (e.key === 'Enter' && this.canStart && e.target?.tagName?.toLowerCase() !== 'input') {
+        this.startBoardClient()
       }
-      if (this.stationId.length == 0) {
-        this.stationIdErrorMessage = "Please enter a station ID";
-        this.stationIdHasErrors = true;
-        hasErrors = true;
-      }
-      if (this.direction.length == 0) {
-        this.directionErrorMessage = "Please enter a direction";
-        this.directionHasErrors = true;
-        hasErrors = true;
-      }
-
-      if (hasErrors) {
-        this.notyf.error("Please correct errors");
-        return;
-      }
-
-      // start board client
-      axios
-        .post(
-          '/tfl-tube/start-client',
-          {
-            'line_id': this.lineId,
-            'station_id': this.stationId,
-            'direction': this.direction,
-          }
-        )
-        .then((response) => {
-            if (response.data.status == "OK") {
-              this.notyf.success("Showing departures for " + this.lineId + "/"
-                + this.stationId + "/" + this.direction);
-            }
-            else if (response.data.status == "error") {
-              this.notyf.error(this.stationId + ": " + response.data.message);
-            }
-          }
-        );
     },
   },
 }
 </script>
 
 <style scoped>
-.bakerloo {
-	color: white;
-	background-color: rgb(178, 99, 0);
-}
-
-.hammersmith-city {
-	color: black;
-	background-color: rgb(244, 169, 190);
-}
-
-.piccadilly {
-	color: white;
-	background-color: rgb(0, 25, 168);
-}
-
-.central {
-	color: white;
-	background-color: rgb(220, 36, 31);
-}
-
-.jubilee {
-	color: white;
-	background-color: rgb(161, 165, 167);
-}
-
-.victoria {
-	color: black;
-	background-color: rgb(0, 152, 216);
-}
-
-.circle {
-	color: black;
-	background-color: rgb(255, 211, 41);
-}
-
-.metropolitan {
-	color: white;
-	background-color: rgb(155, 0, 88);
-}
-
-.waterloo-city {
-	color: black;
-	background-color: rgb(147, 206, 186);
-}
-
-.district {
-	color: white;
-	background-color: rgb(0, 125, 50);
-}
-
-.northern {
-	color: white;
-	background-color: rgb(0, 0, 0);
-}
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; }
 </style>

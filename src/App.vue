@@ -1,127 +1,278 @@
 <template>
-  <div id="app" class="container-fluid">
-    <div class="row">
-      <button id="nav-toggler" class="nav-toggler position-fixed d-lg-none" data-bs-toggle="collapse" data-bs-target="#sidebarMenu">
-        <svg width="1em" height="1em" viewBox="0 0 16 16" class="bi bi-list align-middle" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-          <path fill-rule="evenodd" d="M2.5 11.5A.5.5 0 0 1 3 11h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4A.5.5 0 0 1 3 7h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4A.5.5 0 0 1 3 3h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
+  <div class="app">
+    <!-- App bar -->
+    <header class="appbar">
+      <a class="brand" href="#" @click.prevent>
+        <!-- Logo: option E — stacked rows -->
+        <span class="logo">
+          <svg viewBox="0 0 32 32" width="28" height="28">
+            <rect x="1" y="1" width="30" height="30" rx="9" fill="oklch(0.22 0.012 60)"/>
+            <rect x="5" y="7" width="22" height="4" rx="1.5" fill="var(--accent)"/>
+            <rect x="5" y="14" width="22" height="4" rx="1.5" fill="oklch(0.55 0.03 65)"/>
+            <rect x="5" y="21" width="22" height="4" rx="1.5" fill="oklch(0.55 0.03 65)"/>
+            <rect x="5" y="7" width="3" height="4" rx="1" fill="oklch(0.99 0.02 80 / .92)"/>
+          </svg>
+        </span>
+        <span class="wordmark">Departure<span class="wordmark-dot">.</span></span>
+        <span class="wordmark-sub">control</span>
+      </a>
+
+      <button v-if="tweaks.picker === 'palette'" class="pal-trigger" @click="cmdOpen = true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/>
         </svg>
+        Switch operator…
+        <kbd>⌘K</kbd>
       </button>
-      <nav id="sidebarMenu" class="col-lg-3 bg-light pt-3 sidebar d-lg-block collapse show">
-        <img src="./assets/departure.png" alt="Departure" class="img-fluid mx-auto d-block" />
-        <hr/>
 
-        <!-- providers -->
-        <ul class="nav nav-pills flex-column">
-          <li
-            v-for="(providerData, providerId) in providers"
-            :key="providerId"
-            class="nav-item"
-            @click="hideSidebarIfCollapsible"
-          >
-            <router-link
-              :to="providerData.to"
-              class="nav-link flex-fill text-center"
-              active-class="active"
-            >
-              {{providerData.name}}
-            </router-link>
-          </li>
-        </ul>
-        <hr/>
-
-        <!-- stop -->
+      <div :class="['running', { idle: !running }]">
+        <span class="dot"/>
+        <span v-if="running">Board running · {{ running.label }}</span>
+        <span v-else>Board idle</span>
         <button
-          type="button"
-          class="btn btn-secondary form-control"
-          @click="stopBoardClient"
+          v-if="running"
+          class="btn btn-secondary"
+          style="margin-left: 6px; padding: 4px 10px; font-size: 12px"
+          @click="stopClient"
         >
-          ■ Stop board client
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          </svg>
+          Stop
         </button>
-        <hr/>
+      </div>
 
-        <!-- administration -->
-        <ul class="nav nav-pills flex-column">
-          <li class="nav-item" @click="hideSidebarIfCollapsible">
-            <router-link
-              to="/admin"
-              class="nav-link flex-fill text-center"
-              active-class="active"
-            >
-              Administration
-            </router-link>
-          </li>
-        </ul>
+      <div class="appbar-actions">
+        <button class="btn-ghost" @click="tweaksOpen = !tweaksOpen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/>
+            <circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>
+          </svg>
+          Tweaks
+        </button>
+      </div>
+    </header>
 
-      </nav>
-      <main role="main" class="col-lg-9 ms-lg-auto">
-        <router-view></router-view>
-      </main>
+    <!-- Operator picker — sidebar or tab-bar -->
+    <aside v-if="tweaks.picker !== 'tabs'" class="sidebar">
+      <h6>Operators</h6>
+      <button
+        v-for="op in operators"
+        :key="op.id"
+        class="op-card"
+        :aria-current="isCurrentRoute(op.route)"
+        @click="$router.push(op.route)"
+      >
+        <span class="swatch" :style="{ background: op.swatch }">{{ op.glyph }}</span>
+        <span class="flex-col" style="gap: 0; min-width: 0">
+          <span class="name">{{ op.name }}</span>
+          <span class="meta">{{ op.region }}</span>
+        </span>
+      </button>
+      <div class="divider"/>
+      <h6>System</h6>
+      <button
+        class="op-card"
+        :aria-current="isCurrentRoute('/admin')"
+        @click="$router.push('/admin')"
+        style="color: var(--ink-3)"
+      >
+        <span class="swatch" style="background: var(--ink-2)">⚙</span>
+        <span class="flex-col" style="gap: 0">
+          <span class="name">Administration</span>
+          <span class="meta">Server controls</span>
+        </span>
+      </button>
+    </aside>
+
+    <nav v-if="tweaks.picker === 'tabs'" class="opbar">
+      <button
+        v-for="op in operators"
+        :key="op.id"
+        class="op-card"
+        :aria-current="isCurrentRoute(op.route)"
+        @click="$router.push(op.route)"
+      >
+        <span class="swatch" :style="{ background: op.swatch }">{{ op.glyph }}</span>
+        <span class="flex-col" style="gap: 0; min-width: 0">
+          <span class="name">{{ op.name }}</span>
+          <span class="meta">{{ op.region }}</span>
+        </span>
+      </button>
+      <button
+        class="op-card"
+        :aria-current="isCurrentRoute('/admin')"
+        @click="$router.push('/admin')"
+        style="color: var(--ink-3)"
+      >
+        <span class="swatch" style="background: var(--ink-2)">⚙</span>
+        <span class="name">Admin</span>
+      </button>
+    </nav>
+
+    <!-- Main content area — router view renders two panels as a fragment -->
+    <main class="main">
+      <RouterView/>
+    </main>
+
+    <!-- Toast stack -->
+    <div class="toast-stack">
+      <div v-for="t in toasts" :key="t.id" :class="['toast', t.kind || '']">
+        <span class="ic">{{ t.kind === 'good' ? '✓' : t.kind === 'bad' ? '!' : '•' }}</span>
+        <span>{{ t.msg }}</span>
+      </div>
     </div>
+
+    <!-- Command palette -->
+    <CommandPalette
+      :open="cmdOpen"
+      :operators="allPaletteItems"
+      @close="cmdOpen = false"
+      @pick="route => { $router.push(route); cmdOpen = false }"
+    />
+
+    <!-- Tweaks panel -->
+    <TweaksPanel
+      v-if="tweaksOpen"
+      v-model="tweaks"
+      @close="tweaksOpen = false"
+    />
   </div>
 </template>
 
 <script>
-import axios from 'axios';
+import axios from 'axios'
+import CommandPalette from './components/CommandPalette.vue'
+import TweaksPanel from './components/TweaksPanel.vue'
+
+const TWEAK_DEFAULTS = {
+  theme: 'auto',
+  accent: '#d68a3c',
+  density: 'comfortable',
+  font: 'geist',
+  showIds: false,
+  picker: 'sidebar',
+}
+
+const FONT_MAP = {
+  geist:    '"Geist", "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+  mono:     '"JetBrains Mono", "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace',
+  humanist: '"IBM Plex Sans", ui-sans-serif, system-ui',
+  serif:    '"Fraunces", ui-serif, Georgia',
+}
 
 export default {
-  inject: ['notyf'],
+  components: { CommandPalette, TweaksPanel },
+
+  provide() {
+    return {
+      pushToast: this.pushToast,
+      setRunning: this.setRunning,
+    }
+  },
+
+  data() {
+    return {
+      operators: [
+        { id: 'tfl',  name: 'TfL Tube',                region: 'London',       route: '/tfl-tube',      swatch: '#C8385E', glyph: 'T', description: 'Line · Station · Direction' },
+        { id: 'nr',   name: 'National Rail',            region: 'Great Britain', route: '/national-rail', swatch: '#3D6B8A', glyph: 'N', description: 'CRS code or station name' },
+        { id: 'ns',   name: 'NS',                       region: 'Netherlands',  route: '/ns',            swatch: '#D9A33A', glyph: 'S', description: 'Nederlandse Spoorwegen' },
+        { id: 'idfm', name: 'Île-de-France Mobilités',  region: 'Paris region', route: '/idfm',          swatch: '#5A6FB1', glyph: 'P', description: 'Métro · RER · Transilien' },
+        { id: 'sncf', name: 'SNCF',                     region: 'France',       route: '/sncf',          swatch: '#7A6E54', glyph: 'F', description: 'Long-distance & TER' },
+      ],
+      running: null,
+      toasts: [],
+      tweaks: { ...TWEAK_DEFAULTS },
+      tweaksOpen: false,
+      cmdOpen: false,
+    }
+  },
+
+  computed: {
+    allPaletteItems() {
+      return [
+        ...this.operators,
+        { id: 'admin', name: 'Administration', region: 'System', route: '/admin', swatch: '#888', glyph: '⚙', description: 'Server controls' },
+      ]
+    },
+  },
+
+  watch: {
+    tweaks: {
+      handler(tw) {
+        this.applyTweaks(tw)
+        localStorage.setItem('departure-tweaks', JSON.stringify(tw))
+      },
+      deep: true,
+    },
+  },
 
   created() {
-    this.providers = {
-      'tfl-tube': {
-        'to': '/tfl-tube',
-        'name': 'London Underground 🇬🇧'
-      },
-      'national-rail': {
-        'to': '/national-rail',
-        'name': 'National Rail 🇬🇧'
-      },
-      'ns': {
-        'to': '/ns',
-        'name': 'Nederlandse Spoorwegen 🇳🇱'
-      },
-      'idfm': {
-        'to': '/idfm',
-        'name': 'Île-de-France Mobilités 🇫🇷'
-      },
-      'sncf': {
-        'to': '/sncf',
-        'name': 'SNCF 🇫🇷'
-      }
-    };
+    const saved = localStorage.getItem('departure-tweaks')
+    if (saved) {
+      try { this.tweaks = { ...TWEAK_DEFAULTS, ...JSON.parse(saved) } } catch {}
+    }
+    this.applyTweaks(this.tweaks)
+  },
+
+  mounted() {
+    window.addEventListener('keydown', this.onKey)
+    // Re-apply theme if system preference changes
+    window.matchMedia('(prefers-color-scheme: dark)')
+      .addEventListener('change', () => this.applyTweaks(this.tweaks))
+  },
+
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.onKey)
   },
 
   methods: {
-    hideSidebarIfCollapsible() {
-      /* hides sidebar after clicking on link if the sidebar is full screen: hackish
-      implementation but avoids overloading the app with full BootstrapVue framework */
-      if (getComputedStyle(document.getElementById('nav-toggler')).display == 'block') {
-        document.getElementById('sidebarMenu').classList.remove('show');
-        document.getElementById('nav-toggler').classList.add('collapsed');
-      }
+    applyTweaks(tw) {
+      const root = document.documentElement
+      const theme = tw.theme === 'auto'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : tw.theme
+      root.setAttribute('data-theme', theme)
+      root.setAttribute('data-density', tw.density)
+      root.setAttribute('data-show-ids', String(!!tw.showIds))
+      root.setAttribute('data-picker', tw.picker)
+      root.style.setProperty('--accent', tw.accent)
+      root.style.setProperty('--font-ui', FONT_MAP[tw.font] || FONT_MAP.geist)
     },
 
-    stopBoardClient() {
-      axios
-        .post('/stop-client')
-        .then(() => (this.notyf.success("Stopped departure board")));
-    }
+    pushToast(msg, kind) {
+      const id = Math.random().toString(36).slice(2)
+      this.toasts.push({ id, msg, kind })
+      setTimeout(() => {
+        this.toasts = this.toasts.filter(t => t.id !== id)
+      }, 2800)
+    },
+
+    setRunning(cfg) {
+      this.running = cfg
+    },
+
+    stopClient() {
+      axios.post('/stop-client').then(() => {
+        this.running = null
+        this.pushToast('Board client stopped', 'bad')
+      })
+    },
+
+    isCurrentRoute(route) {
+      return this.$route.path === route || undefined
+    },
+
+    onKey(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        this.cmdOpen = true
+      }
+      if (e.key === 'Escape') {
+        this.cmdOpen = false
+        this.tweaksOpen = false
+      }
+    },
   },
 }
 </script>
-
-<style scoped>
-.sidebar {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 100;
-}
-
-.nav-toggler {
-  top: .25rem;
-  right: 1rem;
-  z-index: 200;
-}
-</style>

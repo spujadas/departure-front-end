@@ -1,149 +1,149 @@
 <template>
-  <div id="national-rail">
-    <h1 class="d-lg-none">National Rail</h1>
-    <div class="row mt-lg-3">
-      <!-- search panel -->
-      <div id="search" class="col-lg-6" style="padding-right:20px; border-right: 1px solid rgba(0, 0, 0, 0.1);">
-        <!-- search form -->
-        <div class="form-group">
-          <label>Search for a station</label>
-          <input
-            class="form-control"
-            v-model="stationQuery"
-            placeholder="Search query"
-            @input="callDebounceSearch"
-          >
-        </div>
-
-        <!-- results -->
-        <div v-if="resultsShow" id="results">
-          <p><strong>Select a station</strong></p>
-          <ul class="list-group list-group-flush">
-            <li
-                class="list-group-item"
-                v-for="(name, code) in results"
-                :key="code"
-                @click="setStation(code)"
-            >
-              {{ name }}
-              <mark>{{code}}</mark>
-            </li>
-          </ul>
-        </div>
-
-        <hr class="d-lg-none"/>
-
+  <!-- Search panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Find</span>
+        <h2>National Rail</h2>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="searchbox">
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+        </span>
+        <input
+          v-model="stationQuery"
+          placeholder="Search station name or CRS…"
+          spellcheck="false"
+          autocomplete="off"
+          @input="callDebounceSearch"
+        >
+        <button v-if="stationQuery" class="clear" @click="stationQuery = ''; results = []" aria-label="Clear">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
       </div>
 
-      <!-- departures panel -->
-      <div id="departures" class="col-lg-6">
-        <div class="form-group">
-          <label>Station code</label>
-          <input
-            class="form-control"
-            v-model="stationCode"
-            placeholder="e.g. VIC"
-            @input="stationCodeHasErrors = false"
-            @keyup.enter="startBoardClient"
-            :class="{ 'is-invalid': stationCodeHasErrors }"
-          >
-          <div class="invalid-feedback">
-            {{ stationCodeErrorMessage }}
-          </div>
-        </div>
-
-        <div class="form-group">
-          <button
-            @click="startBoardClient"
-            type="button"
-            class="btn btn-primary form-control"
-            ref="start"
-            :disabled="!stationCode"
-          >
-            ▶ Start board client
-          </button>
-        </div>
+      <div style="margin-top: 14px">
+        <ul v-if="Object.keys(results).length" class="result-list">
+          <li v-for="(name, code) in results" :key="code">
+            <button class="result" :aria-current="stationCode === code || undefined" @click="setStation(code, name)">
+              <span class="leader" style="background: #3D6B8A">{{ (code || '?').slice(0, 2) }}</span>
+              <span class="pri">
+                <span class="name">{{ name }}</span>
+              </span>
+              <span class="id">{{ code }}</span>
+              <span class="arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <div v-else-if="stationQuery.length >= 3" class="empty">No matches. Try a different station name or CRS code.</div>
+        <div v-else class="empty">Start typing to find a station.</div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- Configure panel -->
+  <section class="panel">
+    <header class="panel-header">
+      <div class="flex-col" style="gap: 2px">
+        <span class="eyebrow">Configure</span>
+        <h2>Board client</h2>
+      </div>
+      <div class="right">
+        <span class="kbd-hint"><kbd>⏎</kbd> to start</span>
+      </div>
+    </header>
+    <div class="panel-body">
+      <div class="field">
+        <label>Station</label>
+        <div v-if="stationCode" class="value">
+          {{ stationName }}
+          <span class="id">{{ stationCode }}</span>
+        </div>
+        <div v-else class="value placeholder">Choose a station on the left</div>
+      </div>
+      <div class="field">
+        <label>Refresh</label>
+        <div class="value muted" style="font-weight: 400">Every 30 s · live feed</div>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="kbd-hint"><kbd>⏎</kbd> to start · <kbd>⌘K</kbd> switch operator</span>
+      <span class="spacer"/>
+      <button class="btn btn-primary" :disabled="!stationCode" @click="startBoardClient">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
+        Start board client
+      </button>
+    </div>
+  </section>
 </template>
 
 <script>
 import axios from 'axios'
-import { debounce } from 'lodash';
+import { debounce } from 'lodash'
 
 export default {
   name: 'NationalRail',
-
-  inject: ['notyf'],
+  inject: ['pushToast', 'setRunning'],
 
   data() {
     return {
       stationQuery: '',
       results: [],
-      resultsShow: false,
       stationCode: '',
-      stationCodeHasErrors: false,
-      stationCodeErrorMessage: ''
+      stationName: '',
     }
   },
 
+  mounted() {
+    window.addEventListener('keydown', this.onEnter)
+  },
+  beforeUnmount() {
+    window.removeEventListener('keydown', this.onEnter)
+  },
+
   methods: {
-    // from https://codepen.io/rabelais88/pen/yqQpMy
-    callDebounceSearch: debounce(function(){
-      this.search();
-    }, 500), // wait for Xms after user has finished typing before searching
+    callDebounceSearch: debounce(function () { this.search() }, 500),
 
     search() {
-      this.resultsShow = false;
-
-      // ignore and hide search results if fewer than 3 characters
-      if (this.stationQuery.length < 3) {
-        return;
-      }
-
-      // perform search
-      axios
-        .get('/national-rail/search/' + this.stationQuery)
-        .then(response => (this.results = response.data));
-      this.resultsShow = true;
+      if (this.stationQuery.length < 3) { this.results = []; return }
+      axios.get('/national-rail/search/' + this.stationQuery).then(r => { this.results = r.data })
     },
 
-    setStation(code) {
-      this.stationCode = code;
-      this.startBoardClient();
+    setStation(code, name) {
+      this.stationCode = code
+      this.stationName = name || code
+      this.startBoardClient()
     },
 
     startBoardClient() {
-      var hasErrors = false;
-
-      // station code must be exactly 3 characters long
-      if (this.stationCode.length != 3) {
-        this.stationCodeErrorMessage = "Please enter a 3-letter station code";
-        this.stationCodeHasErrors = true;
-        hasErrors = true;
+      if (this.stationCode.length !== 3) {
+        this.pushToast('Please enter a 3-letter CRS station code', 'bad')
+        return
       }
+      axios.post('/national-rail/start-client', { code: this.stationCode }).then(r => {
+        if (r.data.status === 'OK') {
+          this.setRunning({ label: 'National Rail · ' + this.stationCode, opId: 'nr' })
+          this.pushToast('Started · National Rail · ' + this.stationCode, 'good')
+        } else if (r.data.status === 'error') {
+          this.pushToast(this.stationCode + ': ' + r.data.message, 'bad')
+        }
+      })
+    },
 
-      if (hasErrors) {
-        this.notyf.error("Please correct errors");
-        return;
+    onEnter(e) {
+      if (e.key === 'Enter' && this.stationCode && e.target?.tagName?.toLowerCase() !== 'input') {
+        this.startBoardClient()
       }
-
-      // start board client
-      axios
-        .post(
-          '/national-rail/start-client',
-          { 'code': this.stationCode }
-        )
-        .then((response) => {
-            if (response.data.status == "OK") {
-              this.notyf.success("Showing departures for " + this.stationCode);
-            }
-            else if (response.data.status == "error") {
-              this.notyf.error(this.stationCode + ": " + response.data.message);
-            }
-          }
-        );
     },
   },
 }
