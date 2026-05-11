@@ -27,12 +27,12 @@
 
       <div :class="['running', { idle: !running }]">
         <span class="dot"/>
-        <span v-if="running">Board running · {{ running.label }}</span>
-        <span v-else>Board idle</span>
+        <span v-if="running" class="running-label">Board running · {{ running.label }}</span>
+        <span v-else class="running-label">Board idle</span>
         <button
           v-if="running"
           class="btn btn-secondary"
-          style="margin-left: 6px; padding: 4px 10px; font-size: 12px"
+          style="margin-left: 6px; padding: 4px 10px; font-size: 12px; flex-shrink: 0;"
           @click="stopClient"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">

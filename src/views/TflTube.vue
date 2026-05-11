@@ -184,7 +184,7 @@
 
       <div class="field">
         <label>Direction</label>
-        <div v-if="selectedStationId && directions.length" class="direction-row" style="grid-column: 2">
+        <div v-if="selectedStationId && directions.length" class="direction-row">
           <button
             v-for="d in directions"
             :key="d"

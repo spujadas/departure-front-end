@@ -72,6 +72,7 @@
 html, body {
   margin: 0;
   padding: 0;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -660,7 +661,7 @@ mark {
     order: 3; margin-left: 0; width: 100%;
     justify-content: flex-start; font-size: 12.5px;
   }
-  .appbar .running > span:not(.dot) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar .running-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1; flex-shrink: 1; flex-basis: 0%; min-width: 0; }
   .appbar .appbar-actions { margin-left: auto; }
   .appbar .pal-trigger { order: 4; width: 100%; margin-left: 0 !important; max-width: none !important; }
 
