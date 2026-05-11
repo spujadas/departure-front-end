@@ -57,10 +57,10 @@
     <header class="panel-header">
       <div class="flex-col" style="gap: 2px">
         <span class="eyebrow">Configure</span>
-        <h2>Board client</h2>
+        <h2>The board</h2>
       </div>
       <div class="right">
-        <span class="kbd-hint"><kbd>⏎</kbd> to start</span>
+        <span class="kbd-hint"><kbd>⏎</kbd> {{ running ? 'to restart' : 'to start' }}</span>
       </div>
     </header>
     <div class="panel-body">
@@ -105,13 +105,29 @@
           spellcheck="false"
         >
       </div>
+      <div class="field">
+        <label>Max departures</label>
+        <div class="inline-row">
+          <input class="inline-input" type="number" v-model="maxDepartures" placeholder="e.g. 5" min="1" :disabled="noLimit">
+          <label class="no-limit-label"><input type="checkbox" v-model="noLimit"> no limit</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Within <span class="muted" style="font-size: 11px; font-weight: 400">(minutes, optional)</span></label>
+        <input class="inline-input" type="number" v-model="withinMinutes" placeholder="e.g. 30" min="1">
+      </div>
     </div>
     <div class="actions">
-      <span class="kbd-hint"><kbd>⏎</kbd> to start · <kbd>⌘K</kbd> switch operator</span>
+      <span v-if="!running" class="kbd-hint"><kbd>⏎</kbd> to start<template v-if="$cmdKey"> · <kbd>{{ $cmdKey }}</kbd> switch operator</template></span>
+      <span v-else class="running-notice">
+        <span class="dot"/>
+        <span class="label">{{ running.label || 'Board running' }}</span>
+        <span v-if="dirty" class="hint">· restart to apply changes</span>
+      </span>
       <span class="spacer"/>
-      <button class="btn btn-primary" :disabled="!monitoringRef" @click="startBoardClient">
+      <button class="btn btn-primary" :disabled="!monitoringRef || (running && !dirty)" @click="startBoardClient">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
-        Start board client
+        {{ running ? 'Restart the board' : 'Start the board' }}
       </button>
     </div>
   </section>
@@ -123,7 +139,7 @@ import { debounce } from 'lodash'
 
 export default {
   name: 'Idfm',
-  inject: ['pushToast', 'setRunning'],
+  inject: ['pushToast', 'setRunning', 'running'],
 
   data() {
     return {
@@ -135,6 +151,10 @@ export default {
       availableModes: ['bus', 'metro', 'tram', 'rer', 'rail'],
       selectedModes: [],
       direction: '',
+      maxDepartures: 5,
+      noLimit: false,
+      withinMinutes: null,
+      dirty: false,
     }
   },
 
@@ -143,6 +163,15 @@ export default {
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.onEnter)
+  },
+
+  watch: {
+    lines() { this.dirty = true },
+    selectedModes: { handler() { this.dirty = true }, deep: true },
+    direction() { this.dirty = true },
+    maxDepartures() { this.dirty = true },
+    noLimit() { this.dirty = true },
+    withinMinutes() { this.dirty = true },
   },
 
   methods: {
@@ -180,10 +209,14 @@ export default {
         line_refs: lineRefs.length ? lineRefs : null,
         modes: this.selectedModes.length ? this.selectedModes : null,
         direction: this.direction.trim() || null,
+        max_departures: this.noLimit ? null : (this.maxDepartures ? parseInt(this.maxDepartures) : null),
+        within_minutes: this.withinMinutes ? parseInt(this.withinMinutes) : null,
+        label: 'IDFM · ' + this.stopName,
       }).then(r => {
         if (r.data.status === 'OK') {
           this.setRunning({ label: 'IDFM · ' + this.stopName, opId: 'idfm' })
           this.pushToast('Started · IDFM · ' + this.stopName, 'good')
+          this.dirty = false
         } else if (r.data.status === 'error') {
           this.pushToast(this.monitoringRef + ': ' + r.data.message, 'bad')
         }
@@ -218,4 +251,8 @@ export default {
   background: var(--surface);
 }
 .inline-input::placeholder { color: var(--ink-3); }
+.inline-input:disabled { opacity: .4; }
+.inline-row { display: flex; align-items: center; gap: 10px; }
+.inline-row .inline-input { flex: 1; min-width: 0; width: auto; }
+.no-limit-label { font-size: 13px; color: var(--ink-3); white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
 </style>

@@ -22,7 +22,7 @@
           <circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/>
         </svg>
         Switch operator…
-        <kbd>Ctrl/⌘-K</kbd>
+        <kbd v-if="$cmdKey">{{ $cmdKey }}</kbd>
       </button>
 
       <div :class="['running', { idle: !running }]">
@@ -141,6 +141,7 @@
 </template>
 
 <script>
+import { computed } from 'vue'
 import axios from 'axios'
 import CommandPalette from './components/CommandPalette.vue'
 import TweaksPanel from './components/TweaksPanel.vue'
@@ -168,18 +169,20 @@ export default {
     return {
       pushToast: this.pushToast,
       setRunning: this.setRunning,
+      running: computed(() => this.running),
     }
   },
 
   data() {
     return {
-      operators: [
+      allOperators: [
         { id: 'tfl',  name: 'TfL Tube',                region: 'London',       route: '/tfl-tube',      swatch: '#C8385E', glyph: 'T', description: 'Line · Station · Direction' },
         { id: 'nr',   name: 'National Rail',            region: 'Great Britain', route: '/national-rail', swatch: '#3D6B8A', glyph: 'N', description: 'CRS code or station name' },
         { id: 'ns',   name: 'NS',                       region: 'Netherlands',  route: '/ns',            swatch: '#D9A33A', glyph: 'S', description: 'Nederlandse Spoorwegen' },
         { id: 'idfm', name: 'Île-de-France Mobilités',  region: 'Paris region', route: '/idfm',          swatch: '#5A6FB1', glyph: 'P', description: 'Métro · RER · Transilien' },
         { id: 'sncf', name: 'SNCF',                     region: 'France',       route: '/sncf',          swatch: '#7A6E54', glyph: 'F', description: 'Long-distance & TER' },
       ],
+      disabledProviders: [],
       running: null,
       toasts: [],
       tweaks: { ...TWEAK_DEFAULTS },
@@ -189,6 +192,9 @@ export default {
   },
 
   computed: {
+    operators() {
+      return this.allOperators.filter(op => !this.disabledProviders.includes(op.id))
+    },
     allPaletteItems() {
       return [
         ...this.operators,
@@ -198,6 +204,13 @@ export default {
   },
 
   watch: {
+    disabledProviders(disabled) {
+      const currentOp = this.allOperators.find(op => op.route === this.$route.path)
+      if (currentOp && disabled.includes(currentOp.id)) {
+        const first = this.operators[0]
+        if (first) this.$router.replace(first.route)
+      }
+    },
     tweaks: {
       handler(tw) {
         this.applyTweaks(tw)
@@ -217,9 +230,16 @@ export default {
 
   mounted() {
     window.addEventListener('keydown', this.onKey)
-    // Re-apply theme if system preference changes
     window.matchMedia('(prefers-color-scheme: dark)')
       .addEventListener('change', () => this.applyTweaks(this.tweaks))
+    axios.get('/providers').then(r => {
+      this.disabledProviders = r.data.disabled || []
+    }).catch(() => {})
+    axios.get('/client-status').then(r => {
+      if (r.data.client_status === 'running') {
+        this.setRunning({ label: r.data.label })
+      }
+    }).catch(() => {})
   },
 
   beforeUnmount() {
@@ -255,7 +275,7 @@ export default {
     stopClient() {
       axios.post('/stop-client').then(() => {
         this.running = null
-        this.pushToast('Board client stopped', 'bad')
+        this.pushToast('Board stopped', 'bad')
       })
     },
 

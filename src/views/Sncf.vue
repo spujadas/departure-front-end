@@ -56,10 +56,10 @@
     <header class="panel-header">
       <div class="flex-col" style="gap: 2px">
         <span class="eyebrow">Configure</span>
-        <h2>Board client</h2>
+        <h2>The board</h2>
       </div>
       <div class="right">
-        <span class="kbd-hint"><kbd>⏎</kbd> to start</span>
+        <span class="kbd-hint"><kbd>⏎</kbd> {{ running ? 'to restart' : 'to start' }}</span>
       </div>
     </header>
     <div class="panel-body">
@@ -75,13 +75,29 @@
         <label>Refresh</label>
         <div class="value muted" style="font-weight: 400">Every 30 s · live feed</div>
       </div>
+      <div class="field">
+        <label>Max departures</label>
+        <div class="inline-row">
+          <input class="inline-input" type="number" v-model="maxDepartures" placeholder="e.g. 5" min="1" :disabled="noLimit">
+          <label class="no-limit-label"><input type="checkbox" v-model="noLimit"> no limit</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Within <span class="muted" style="font-size: 11px; font-weight: 400">(minutes, optional)</span></label>
+        <input class="inline-input" type="number" v-model="withinMinutes" placeholder="e.g. 30" min="1">
+      </div>
     </div>
     <div class="actions">
-      <span class="kbd-hint"><kbd>⏎</kbd> to start · <kbd>⌘K</kbd> switch operator</span>
+      <span v-if="!running" class="kbd-hint"><kbd>⏎</kbd> to start<template v-if="$cmdKey"> · <kbd>{{ $cmdKey }}</kbd> switch operator</template></span>
+      <span v-else class="running-notice">
+        <span class="dot"/>
+        <span class="label">{{ running.label || 'Board running' }}</span>
+        <span v-if="dirty" class="hint">· restart to apply changes</span>
+      </span>
       <span class="spacer"/>
-      <button class="btn btn-primary" :disabled="!stopAreaId" @click="startBoardClient">
+      <button class="btn btn-primary" :disabled="!stopAreaId || (running && !dirty)" @click="startBoardClient">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
-        Start board client
+        {{ running ? 'Restart the board' : 'Start the board' }}
       </button>
     </div>
   </section>
@@ -93,7 +109,7 @@ import { debounce } from 'lodash'
 
 export default {
   name: 'Sncf',
-  inject: ['pushToast', 'setRunning'],
+  inject: ['pushToast', 'setRunning', 'running'],
 
   data() {
     return {
@@ -101,6 +117,10 @@ export default {
       results: {},
       stopAreaId: '',
       stationName: '',
+      maxDepartures: 5,
+      noLimit: false,
+      withinMinutes: null,
+      dirty: false,
     }
   },
 
@@ -115,6 +135,12 @@ export default {
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.onEnter)
+  },
+
+  watch: {
+    maxDepartures() { this.dirty = true },
+    noLimit() { this.dirty = true },
+    withinMinutes() { this.dirty = true },
   },
 
   methods: {
@@ -136,10 +162,16 @@ export default {
         this.pushToast('Please enter an 8-figure stop area id', 'bad')
         return
       }
-      axios.post('/sncf/start-client', { stop_area_id: this.stopAreaId }).then(r => {
+      axios.post('/sncf/start-client', {
+        stop_area_id: this.stopAreaId,
+        max_departures: this.noLimit ? null : (this.maxDepartures ? parseInt(this.maxDepartures) : null),
+        within_minutes: this.withinMinutes ? parseInt(this.withinMinutes) : null,
+        label: 'SNCF · ' + this.stationName,
+      }).then(r => {
         if (r.data.status === 'OK') {
           this.setRunning({ label: 'SNCF · ' + this.stationName, opId: 'sncf' })
           this.pushToast('Started · SNCF · ' + this.stationName, 'good')
+          this.dirty = false
         } else if (r.data.status === 'error') {
           this.pushToast(this.stopAreaId + ': ' + r.data.message, 'bad')
         }
@@ -154,3 +186,28 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+.inline-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.inline-input:focus {
+  border-color: oklch(from var(--accent) l c h / .55);
+  box-shadow: 0 0 0 3px oklch(from var(--accent) l c h / .12);
+  background: var(--surface);
+}
+.inline-input::placeholder { color: var(--ink-3); }
+.inline-input:disabled { opacity: .4; }
+.inline-row { display: flex; align-items: center; gap: 10px; }
+.inline-row .inline-input { flex: 1; min-width: 0; width: auto; }
+.no-limit-label { font-size: 13px; color: var(--ink-3); white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+</style>
