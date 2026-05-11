@@ -218,7 +218,8 @@ const LINE_SWATCHES = {
   bakerloo: '#9E5B30', central: '#D7423B', circle: '#D9A33A',
   district: '#3F8B47', 'hammersmith-city': '#D08AA1', jubilee: '#7B8084',
   metropolitan: '#7A2849', northern: '#1A1A1A', piccadilly: '#1F3F8C',
-  victoria: '#1F8FB5', 'waterloo-city': '#7DBFB3', elizabeth: '#7156A5',
+  victoria: '#1F8FB5', 'waterloo-city': '#7DBFB3',
+  elizabeth: '#7156A5', 'london-overground': '#EE7C0E',
 }
 
 export default {
