@@ -45,6 +45,7 @@
             </button>
           </li>
         </ul>
+        <div v-else-if="stationQuery.length >= 3 && searchedQuery !== stationQuery" class="empty">Searching…</div>
         <div v-else-if="stationQuery.length >= 3" class="empty">No matches. Try a different name.</div>
         <div v-else class="empty">Start typing to find a station.</div>
       </div>
@@ -73,7 +74,7 @@
       </div>
       <div class="field">
         <label>Refresh</label>
-        <div class="value muted" style="font-weight: 400">Every 30 s · live feed</div>
+        <div class="value muted" style="font-weight: 400">Every 15 s · live feed</div>
       </div>
       <div class="field">
         <label>Max departures</label>
@@ -114,6 +115,7 @@ export default {
   data() {
     return {
       stationQuery: '',
+      searchedQuery: '', // query that results are for
       results: [],
       stationCode: '',
       stationName: '',
@@ -141,8 +143,18 @@ export default {
     callDebounceSearch: debounce(function () { this.search() }, 500),
 
     search() {
-      if (this.stationQuery.length < 3) { this.results = []; return }
-      axios.get('/ns/search/' + this.stationQuery).then(r => { this.results = r.data })
+      const query = this.stationQuery
+      if (query.length < 3) { this.results = []; return }
+      axios.get('/ns/search/' + query).then(r => {
+        if (query !== this.stationQuery) return // superseded
+        this.results = r.data
+        this.searchedQuery = query
+      }).catch(() => {
+        if (query !== this.stationQuery) return
+        this.results = []
+        this.searchedQuery = query
+        this.pushToast('Search failed', 'bad')
+      })
     },
 
     setStation(code) {

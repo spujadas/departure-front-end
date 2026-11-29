@@ -457,7 +457,7 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
 .step.sep { color: var(--ink-3); flex: 0 0 auto; padding: 0; }
 
 .field {
-  display: grid; grid-template-columns: 140px 1fr;
+  display: grid; grid-template-columns: 140px minmax(0, 1fr);
   gap: var(--pad-3) var(--pad-3);
   padding: var(--pad-3) 0;
   border-top: 1px solid var(--line);
@@ -481,7 +481,7 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
 }
 [data-show-ids="false"] .field .value .id { display: none; }
 .field .value.placeholder { color: var(--ink-3); font-weight: 400; font-style: italic; }
-[data-density="compact"] .field { grid-template-columns: 120px 1fr; padding: 9px 0; }
+[data-density="compact"] .field { grid-template-columns: 120px minmax(0, 1fr); padding: 9px 0; }
 
 .direction-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .dir-btn {

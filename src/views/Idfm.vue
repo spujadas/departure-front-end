@@ -46,6 +46,7 @@
             </button>
           </li>
         </ul>
+        <div v-else-if="stopQuery.length >= 3 && searchedQuery !== stopQuery" class="empty">Recherche…</div>
         <div v-else-if="stopQuery.length >= 3" class="empty">Aucun résultat. Essayez un autre nom d'arrêt.</div>
         <div v-else class="empty">Tapez pour rechercher un arrêt.</div>
       </div>
@@ -144,6 +145,7 @@ export default {
   data() {
     return {
       stopQuery: '',
+      searchedQuery: '', // query that results are for
       results: [],
       monitoringRef: '',
       stopName: '',
@@ -178,8 +180,18 @@ export default {
     callDebounceSearch: debounce(function () { this.search() }, 500),
 
     search() {
-      if (this.stopQuery.length < 3) { this.results = []; return }
-      axios.get('/idfm/stops/' + this.stopQuery).then(r => { this.results = r.data })
+      const query = this.stopQuery
+      if (query.length < 3) { this.results = []; return }
+      axios.get('/idfm/stops/' + query).then(r => {
+        if (query !== this.stopQuery) return // superseded
+        this.results = r.data
+        this.searchedQuery = query
+      }).catch(() => {
+        if (query !== this.stopQuery) return
+        this.results = []
+        this.searchedQuery = query
+        this.pushToast('Échec de la recherche', 'bad')
+      })
     },
 
     setStop(result) {

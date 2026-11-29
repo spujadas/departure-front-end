@@ -45,6 +45,7 @@
             </button>
           </li>
         </ul>
+        <div v-else-if="stationQuery.length >= 3 && searchedQuery !== stationQuery" class="empty">Recherche…</div>
         <div v-else-if="stationQuery.length >= 3" class="empty">Aucun résultat. Essayez un autre nom de gare.</div>
         <div v-else class="empty">Tapez pour rechercher une gare.</div>
       </div>
@@ -73,7 +74,7 @@
       </div>
       <div class="field">
         <label>Refresh</label>
-        <div class="value muted" style="font-weight: 400">Every 30 s · live feed</div>
+        <div class="value muted" style="font-weight: 400">Every 15 s · live feed</div>
       </div>
       <div class="field">
         <label>Max departures</label>
@@ -114,6 +115,7 @@ export default {
   data() {
     return {
       stationQuery: '',
+      searchedQuery: '', // query that results are for
       results: {},
       stopAreaId: '',
       stationName: '',
@@ -147,8 +149,18 @@ export default {
     callDebounceSearch: debounce(function () { this.search() }, 500),
 
     search() {
-      if (this.stationQuery.length < 3) { this.results = {}; return }
-      axios.get('/sncf/search/' + this.stationQuery).then(r => { this.results = r.data })
+      const query = this.stationQuery
+      if (query.length < 3) { this.results = {}; return }
+      axios.get('/sncf/search/' + query).then(r => {
+        if (query !== this.stationQuery) return // superseded
+        this.results = r.data
+        this.searchedQuery = query
+      }).catch(() => {
+        if (query !== this.stationQuery) return
+        this.results = {}
+        this.searchedQuery = query
+        this.pushToast('Échec de la recherche', 'bad')
+      })
     },
 
     setStation(id, nom) {

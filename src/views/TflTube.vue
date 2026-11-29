@@ -91,7 +91,7 @@
       <!-- Station-search mode -->
       <template v-else>
         <div style="margin-top: 14px">
-          <div v-if="stationsLoading" class="flex" style="gap: 8px; padding: 12px 4px; color: var(--ink-3)">
+          <div v-if="stationsLoading && query.length >= 2" class="flex" style="gap: 8px; padding: 12px 4px; color: var(--ink-3)">
             <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
             </svg>
@@ -116,6 +116,7 @@
               </li>
             </template>
           </ul>
+          <div v-else-if="query.length >= 2 && searchedQuery !== query" class="empty">Searching…</div>
           <div v-else-if="query.length >= 2" class="empty">No matches. Try a different station name.</div>
           <div v-else class="empty">Type to search any Tube station.</div>
         </div>
@@ -247,6 +248,7 @@ export default {
     return {
       mode: 'line',
       query: '',
+      searchedQuery: '', // query that search results are for
       lines: [],
       lineSwatches: LINE_SWATCHES,
       lineId: '',
@@ -349,11 +351,20 @@ export default {
     callDebounceStationSearch: debounce(function () { this.stationSearch() }, 200),
 
     stationSearch() {
-      if (this.query.length < 2) { this.searchStations = []; return }
+      const query = this.query
+      if (query.length < 2) { this.searchStations = []; this.stationsLoading = false; return }
       this.stationsLoading = true
-      axios.get('/tfl-tube/stations/' + this.query).then(r => {
+      axios.get('/tfl-tube/stations/' + query).then(r => {
+        if (query !== this.query) return // superseded
         this.searchStations = r.data
+        this.searchedQuery = query
         this.stationsLoading = false
+      }).catch(() => {
+        if (query !== this.query) return
+        this.searchStations = []
+        this.searchedQuery = query
+        this.stationsLoading = false
+        this.pushToast('Search failed', 'bad')
       })
     },
 
