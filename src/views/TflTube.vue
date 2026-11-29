@@ -237,7 +237,9 @@ const LINE_SWATCHES = {
   district: '#3F8B47', 'hammersmith-city': '#D08AA1', jubilee: '#7B8084',
   metropolitan: '#7A2849', northern: '#1A1A1A', piccadilly: '#1F3F8C',
   victoria: '#1F8FB5', 'waterloo-city': '#7DBFB3',
-  elizabeth: '#7156A5', 'london-overground': '#EE7C0E',
+  elizabeth: '#7156A5',
+  liberty: '#5D6061', lioness: '#FAA61A', mildmay: '#0077AD',
+  suffragette: '#5BBD72', weaver: '#823A62', windrush: '#ED1B00',
 }
 
 export default {
