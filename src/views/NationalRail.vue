@@ -175,7 +175,7 @@ export default {
         label: 'National Rail · ' + this.stationCode,
       }).then(r => {
         if (r.data.status === 'OK') {
-          this.setRunning({ label: 'National Rail · ' + this.stationCode, opId: 'nr' })
+          this.setRunning({ label: 'National Rail · ' + this.stationCode, opId: 'national-rail' })
           this.pushToast('Started · National Rail · ' + this.stationCode, 'good')
           this.dirty = false
         } else if (r.data.status === 'error') {

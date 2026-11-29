@@ -175,9 +175,10 @@ export default {
 
   data() {
     return {
+      // ids are those of the web API's GET /providers
       allOperators: [
-        { id: 'tfl',  name: 'TfL Tube',                region: 'London',       route: '/tfl-tube',      swatch: '#C8385E', glyph: 'T', description: 'Line · Station · Direction' },
-        { id: 'nr',   name: 'National Rail',            region: 'Great Britain', route: '/national-rail', swatch: '#3D6B8A', glyph: 'N', description: 'CRS code or station name' },
+        { id: 'tfl-tube', name: 'TfL Tube',                region: 'London',       route: '/tfl-tube',      swatch: '#C8385E', glyph: 'T', description: 'Line · Station · Direction' },
+        { id: 'national-rail', name: 'National Rail',            region: 'Great Britain', route: '/national-rail', swatch: '#3D6B8A', glyph: 'N', description: 'CRS code or station name' },
         { id: 'ns',   name: 'NS',                       region: 'Netherlands',  route: '/ns',            swatch: '#D9A33A', glyph: 'S', description: 'Nederlandse Spoorwegen' },
         { id: 'idfm', name: 'Île-de-France Mobilités',  region: 'Paris region', route: '/idfm',          swatch: '#5A6FB1', glyph: 'P', description: 'Métro · RER · Transilien' },
         { id: 'sncf', name: 'SNCF',                     region: 'France',       route: '/sncf',          swatch: '#7A6E54', glyph: 'F', description: 'Long-distance & TER' },
