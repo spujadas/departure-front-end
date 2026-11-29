@@ -2,7 +2,7 @@
 
 This repository contains the Vue 3 web front end for the [Departure web API server](https://github.com/spujadas/departure-python).
 
-![Departure web front end - SNCF Montparnasse](https://user-images.githubusercontent.com/930566/97785001-d65cf400-1ba2-11eb-8882-67284742c22c.gif)
+![Departure web front end - SNCF Montparnasse](https://raw.githubusercontent.com/spujadas/departure-python/master/docs/images/departure-web-sncf-montparnasse.gif)
 
 The front end supports the following operators:
 
