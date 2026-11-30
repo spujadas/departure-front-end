@@ -31,47 +31,8 @@
         </svg>
         Refresh status
       </button>
-      <span class="spacer"/>
-      <button
-        class="btn btn-danger"
-        :disabled="!boardServerUp || refreshing"
-        @click="$refs.boardDialog.showModal()"
-      >
-        ⚡ Shutdown board server host
-      </button>
-      <button
-        class="btn btn-danger"
-        :disabled="boardServerUp || !webServerUp || refreshing"
-        @click="$refs.webDialog.showModal()"
-      >
-        ⚡ Shutdown web server host
-      </button>
     </div>
   </section>
-
-  <!-- Confirm: board server shutdown -->
-  <dialog ref="boardDialog" class="confirm-dialog">
-    <div class="confirm-body">
-      <h3>Shutdown board server host?</h3>
-      <p>This will power off the machine running the board server.</p>
-      <div class="confirm-actions">
-        <button class="btn btn-secondary" @click="$refs.boardDialog.close()">Cancel</button>
-        <button class="btn btn-danger" @click="shutdownBoardServerHost">Shut down</button>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Confirm: web server shutdown -->
-  <dialog ref="webDialog" class="confirm-dialog">
-    <div class="confirm-body">
-      <h3>Shutdown web server host?</h3>
-      <p>This will power off the machine running this web server.</p>
-      <div class="confirm-actions">
-        <button class="btn btn-secondary" @click="$refs.webDialog.close()">Cancel</button>
-        <button class="btn btn-danger" @click="shutdownWebServerHost">Shut down</button>
-      </div>
-    </div>
-  </dialog>
 </template>
 
 <script>
@@ -94,22 +55,6 @@ export default {
   },
 
   methods: {
-    shutdownBoardServerHost() {
-      this.$refs.boardDialog.close()
-      axios.post('/shutdown-board-server').then(r => {
-        if (r.data.status === 'OK') this.pushToast('Shutting down board server host', 'bad')
-        else this.pushToast('Could not shut down board server: ' + r.data.message, 'bad')
-      }).catch(e => this.pushToast('Could not shut down board server: ' + e, 'bad'))
-    },
-
-    shutdownWebServerHost() {
-      this.$refs.webDialog.close()
-      this.webServerUp = false
-      axios.post('/shutdown-web-server').then(r => {
-        if (r.data.status === 'OK') this.pushToast('Shutting down web server — bye!', 'bad')
-      }).catch(e => this.pushToast('Could not shut down web server: ' + e, 'bad'))
-    },
-
     refreshServerStatus() {
       this.refreshing = true
       this.boardServerUp = false
@@ -136,23 +81,4 @@ export default {
 }
 .status-dot.up { background: var(--good); }
 .status-dot.down { background: var(--bad); }
-
-.confirm-dialog {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-pop);
-  padding: 0;
-  max-width: 400px;
-  width: 100%;
-}
-.confirm-dialog::backdrop {
-  background: oklch(0.18 0.012 60 / .35);
-  backdrop-filter: blur(4px);
-}
-.confirm-body { padding: var(--pad-5); }
-.confirm-body h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
-.confirm-body p { margin: 0 0 var(--pad-4); color: var(--ink-2); font-size: 14px; }
-.confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
 </style>

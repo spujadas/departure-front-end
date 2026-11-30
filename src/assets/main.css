@@ -544,11 +544,6 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
 .btn-primary:hover:not(:disabled) {
   background: oklch(from var(--ink) calc(l - .04) c h);
 }
-.btn-danger {
-  background: oklch(from var(--bad) l c h);
-  color: white;
-  box-shadow: 0 1px 0 oklch(1 0 0 / .15) inset, 0 6px 18px -8px oklch(from var(--bad) l c h / .55);
-}
 .btn-secondary {
   background: var(--surface-2); color: var(--ink);
   border: 1px solid var(--line);
