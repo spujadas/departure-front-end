@@ -11,6 +11,7 @@ The front end supports the following operators:
 - [Nederlandse Spoorwegen](https://www.ns.nl/) (Netherlands),
 - [Île-de-France Mobilités (IDFM)](https://www.iledefrance-mobilites.fr/) (France),
 - [SNCF](https://www.sncf.com/) (France) — shown only when the provider is enabled server-side.
+- Flights near a location (adsb.fi, adsbdb, hexdb.io; places © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)).
 
 Disabled operators are hidden automatically: the front end calls `GET /providers` on startup and filters its operator list accordingly.
 

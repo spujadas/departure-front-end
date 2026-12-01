@@ -182,6 +182,7 @@ export default {
         { id: 'ns',   name: 'NS',                       region: 'Netherlands',  route: '/ns',            swatch: '#D9A33A', glyph: 'S', description: 'Nederlandse Spoorwegen' },
         { id: 'idfm', name: 'Île-de-France Mobilités',  region: 'Paris region', route: '/idfm',          swatch: '#5A6FB1', glyph: 'P', description: 'Métro · RER · Transilien' },
         { id: 'sncf', name: 'SNCF',                     region: 'France',       route: '/sncf',          swatch: '#7A6E54', glyph: 'F', description: 'Long-distance & TER' },
+        { id: 'flights', name: 'Flights',                  region: 'Near a place', route: '/flights',       swatch: '#4F7F86', glyph: '✈', description: 'Aircraft near a location' },
       ],
       disabledProviders: [],
       running: null,

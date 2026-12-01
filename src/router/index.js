@@ -5,6 +5,7 @@ import Sncf from '../views/Sncf.vue'
 import NationalRail from '../views/NationalRail.vue'
 import TflTube from '../views/TflTube.vue'
 import Ns from '../views/NS.vue'
+import Flights from '../views/Flights.vue'
 import Admin from '../views/Admin.vue'
 
 const routes = [
@@ -14,6 +15,7 @@ const routes = [
   { path: '/ns', component: Ns },
   { path: '/idfm', component: Idfm },
   { path: '/sncf', component: Sncf },
+  { path: '/flights', component: Flights },
   { path: '/admin', component: Admin },
 ]
 

@@ -27,7 +27,7 @@ Single-page Vue 3 app (Vite, Vue Router 4 hash history, no CSS framework: styles
 
 Each operator has one view in `src/views/` with two panels:
 
-- **Search panel** — debounced live search calling a backend `/search/` endpoint, results rendered as a clickable list that populates the form fields.
+- **Search panel** — debounced live search calling a backend `/search/` endpoint, results rendered as a clickable list that populates the form fields. Flights has a Search button instead of live search, which Nominatim's usage policy forbids.
 - **Departures panel** — form fields pre-populated by the search, plus a "Start the board" button that POSTs to `/start-client`.
 
 ### Global services
