@@ -134,7 +134,7 @@ export default {
       searching: false,
       results: [],
       place: null,
-      radius: 15,
+      radius: 30,
       minAltitude: null,
       maxAltitude: null,
       maxFlights: 6,
@@ -199,7 +199,7 @@ export default {
       const label = 'Flights · ' + this.shortName
       axios.post('/flights/start-client', {
         location: this.place.lat + ',' + this.place.lon,
-        radius_km: this.number(this.radius) ?? 15,
+        radius_km: this.number(this.radius) ?? 30,
         min_altitude_ft: this.number(this.minAltitude),
         max_altitude_ft: this.number(this.maxAltitude),
         max_departures: this.number(this.maxFlights),
