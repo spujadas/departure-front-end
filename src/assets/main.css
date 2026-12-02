@@ -99,13 +99,15 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
 
 .app {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, …): a plain 1fr track grows to its widest content's min-content
+     width, which pushed the whole page past the screen on phones */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr;
   min-height: 100vh;
 }
 @media (min-width: 1100px) {
   [data-picker="sidebar"] .app {
-    grid-template-columns: 232px 1fr;
+    grid-template-columns: 232px minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
 }
@@ -270,7 +272,7 @@ button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
   grid-row: 3;
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pad-4);
   padding: var(--pad-4);
   align-items: start;
@@ -702,7 +704,7 @@ mark {
   .step { padding: 2px 0; }
   .step .label { font-size: 12.5px; }
 
-  .field { grid-template-columns: 1fr; gap: 4px; padding: 10px 0; }
+  .field { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 0; }
   .field > label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
   .field .value { font-size: 14px; gap: 6px; }
   .field .value .id { font-size: 11px; }
