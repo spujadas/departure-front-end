@@ -31,6 +31,8 @@ set DEPARTURE_STATIC_WEBROOT=<path-to>/departure-front-end/dist
 departure-web          # UI + API both on http://localhost:8000
 ```
 
+With `departure` 2.2.0 or later, the path can also be given as `web.static_webroot` in its configuration file, or with `departure-web --web-static-webroot <path>`.
+
 
 
 ### Development
